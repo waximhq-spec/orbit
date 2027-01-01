@@ -84,12 +84,14 @@ function goodnight(){
  $('#nightNote').onclick=()=>write(6);$('#dawnNote').onclick=()=>write(5)
 }
 function asData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
-function voices(){
- sheet('Voice notes','<div class=feature><small id=length>Up to 30 seconds · preview before sending</small><button class=primary id=recordVoice>@Mic Record</button><div id=listenBack></div></div><div id=voiceList></div>')
+function voices(gift=false){
+ gift=gift===true
+ sheet(gift?'Birthday voice letter':'Voice notes','<div class=feature><small id=length>Up to 30 seconds · preview before sending</small><button class=primary id=recordVoice>@Mic Record</button><div id=listenBack></div></div><div id=voiceList></div>',gift?birthdayVault:inbox)
  const btn=$('#recordVoice'),preview=$('#listenBack')
  let recorder,stream,timer,gone=false
  let limit=6,loadId=0
  async function list(){
+  if(gift)return
   const id=++loadId
   let notes=items('voice:')
   if(access){
@@ -131,7 +133,14 @@ function voices(){
     const src=await asData(blob)
     if(gone)return
     preview.innerHTML='<audio controls src="'+esc(src)+'"></audio><button class=soft id=sendVoice>Send voice note</button>'
+    if(gift)$('#sendVoice').textContent='Save in birthday vault'
     $('#sendVoice').onclick=async()=>{
+     if(gift){
+      const btn=$('#sendVoice');btn.disabled=true
+      try{await sealGift('Voice letter','',src);if(!gone)birthdayVault()}
+      catch(e){btn.disabled=false;if(!gone)info(e.message)}
+      return
+     }
      const key='voice:'+crypto.randomUUID()+':'+me
      if(save(key,{src,at:Date.now(),from:me})===false)return
      $('#sendVoice').disabled=true

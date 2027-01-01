@@ -1,0 +1,15 @@
+#birthCards,.birthCard,.storyFacts,#receivedVault,#sentVault{display:grid;gap:10px}
+.birthCard{padding:17px;width:100%;text-align:left;border-radius:18px;border:1px solid #ffffff1c;justify-content:stretch;justify-items:start}
+.birthCard strong{font-size:24px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.birthCard span,.storyFacts span{font-size:14px;color:#ebeaf8}
+.tone0{background:linear-gradient(115deg,#1c3757,#1c203d);color:#a8ddff}
+.tone1{background:linear-gradient(115deg,#482641,#28203b);color:#ffb6dc}
+#bSky{width:min(275px,100%);border-radius:50%;margin:10px auto;display:block}
+#giftMedia,#giftMedia>*{width:100%;min-width:0}
+#giftMedia video,#bPic{max-height:41dvh;object-fit:contain}
+.birthdaySpark{position:fixed;pointer-events:none;z-index:6;width:4px;height:4px;border-radius:100%;box-shadow:0 0 7px #ffdda8}
+.birthday #milestones #since,.birthday #milestones strong{color:#ffd993}
+.birthday #world{box-shadow:0 0 46px #f2ae535e}
+#storyEntry,#openStory{border-color:#edc98940;color:#ffe1ad}
+
+.dateEvent{display:grid;gap:5px}

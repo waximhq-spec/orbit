@@ -208,7 +208,7 @@ function capsule(anniversary=false){
  let next=date?Date.UTC(now.getUTCFullYear(),+date.slice(5,7)-1,+date.slice(8))-19800000:0
  if(next<=Date.now()&&date)next=Date.UTC(now.getUTCFullYear()+1,+date.slice(5,7)-1,+date.slice(8))-19800000
  if(anniversary&&!date)return
- const allLetters=items('capsule:').filter(l=>!l.morning&&!!l.anniversary===anniversary)
+ const allLetters=items('capsule:').filter(l=>!l.birthday&&!l.morning&&!!l.anniversary===anniversary)
  sheet(anniversary?'Anniversary letters':'Time capsules',`<p>${anniversary?'Write for your next anniversary, '+localTime(next,0,true)+'.':'Choose a date to unlock a letter at midnight in Kashmir.'}</p>${anniversary?'':'<input type=date id=openDate>'}<textarea id=letter maxlength=2800 placeholder="Dear you…"></textarea><button id=seal class=primary>Seal my letter</button><div id=capsules>${allLetters.map(l=>'<div class=box><small>'+who(l.from)+' · '+new Date(l.unlock+19800000).toISOString().slice(0,10)+'</small><div class=memory>'+(l.unlock<=Date.now()?esc(l.text):'🔒 Sealed')+'</div></div>').join('')}</div>`,anniversary?celebrate:memories)
  $('#seal').onclick=()=>{
   const unlock=anniversary?next:Date.parse($('#openDate').value+'T00:00:00+05:30'),text=$('#letter').value.trim()

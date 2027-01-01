@@ -51,7 +51,7 @@ const distance=Math.round(6371*angle).toLocaleString('en-US')+' km apart';if($('
 ;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*scaleView*50+'%';p.style.top=50-y*scaleView*50+'%';p.style.display=z>0&&Math.hypot(x,y)*scaleView<.995?'':'none';if(p.firstChild.textContent!==people[i].name)p.firstChild.textContent=people[i].name})
 let g=line;const resolution=min(1500,Math.ceil(world.clientWidth*1.5*min(2,devicePixelRatio||1)));if(g.canvas.width!==resolution){g.canvas.width=g.canvas.height=resolution;g.setTransform(resolution/1500,0,0,resolution/1500,0,0)}g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
 function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*scaleView*(a[0]*(1-t)+b[0]*t),750-500*scaleView*(a[1]*(1-t)+b[1]*t+h)]}
-if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=festival()?"#ffd681":"#cf90ff";if(festival())g.strokeStyle="#ffda84";g.shadowBlur=(partnerHere?22:10)+12*pulse+14*boost;g.lineWidth=(partnerHere?7:4)+2*pulse+3*boost;g.globalAlpha=.75+.25*pulse;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke();g.globalAlpha=1
+if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=(festival()||party>=0)?"#ffd681":"#cf90ff";if(festival()||party>=0)g.strokeStyle="#ffda84";g.shadowBlur=(partnerHere?22:10)+12*pulse+14*boost;g.lineWidth=(partnerHere?7:4)+2*pulse+3*boost;g.globalAlpha=.75+.25*pulse;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke();g.globalAlpha=1
 if(progress>=0){for(let i=18;i>=0;i--){let t=progress-i*.007;if(t<0)continue;g.beginPath();g.arc(...pt(from?1-t:t),14-i*.7,0,7);g.fillStyle='rgba(255,250,255,'+(1-i/19)+')';g.fill()}}}
 }
 function center(){finishReunion();cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;holdGlobe(350);render()}
@@ -142,9 +142,9 @@ function milestones(){
  $('#holidays').textContent=h.christmas+' Christmases · '+h.newYear+' New Years'
  if($('#nextA'))$('#nextA').textContent=h.next
 }
-$('#milestones').onclick=()=>{if(festival())return celebrate();
+$('#milestones').onclick=()=>{if(party>=0)return story();if(festival())return celebrate();
  const h=historyStats(state.anniversary,Date.now())
- modal('Our anniversary','<div class=feature><span class=row>@Heart '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box>@TreePine '+h.christmas+' Christmases together</div><div class=box>@Sparkles '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p><button id=recapBtn class=box>@Heart Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate
+ modal('Our anniversary','<div class=feature><span class=row>@Heart '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box>@TreePine '+h.christmas+' Christmases together</div><div class=box>@Sparkles '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p>'+(haveStory()?'<button id=openStory class=box>@Cake Our story &amp; birthdays</button>':'')+'<button id=recapBtn class=box>@Heart Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate;if($("#openStory"))$("#openStory").onclick=story
 }
 
 function ping(from){shootingStar();center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
@@ -163,7 +163,7 @@ weather[key]=[Math.round(w.temperature_2m)+'°C · '+(n===0?'Clear':n<4?'Cloudy'
 const clocks=new Map()
 function tick(){
  if(document.hidden)return
- milestones();const now=new Date()
+ milestones();birthdayTick();const now=new Date()
  if(dlg.open&&$('#q')&&$('#q strong').textContent!==prompts[Math.floor(Date.now()/86400000)%7])together()
  if(dlg.open&&$('#question')&&Number($('#question').dataset.day)!==Math.floor(Date.now()/86400000))question()
  people.forEach((p,i)=>{
@@ -209,6 +209,7 @@ function together(){
  const reply=state[k+me]?(state[k+(1-me)]?'Read both answers':'Waiting for a reply'):'Answer today’s question'
  const action=(id,icon,title,subtitle)=>'<button class=box id='+id+'><span class=itemIcon>'+icon+'</span><span>'+title+'<small>'+subtitle+'</small></span><span class=arrow>@ChevronRight</span></button>'
  modal('Together','<button class=feature id=q><span class=row>@MessageCircleHeart Today’s question</span><strong>'+prompts[day%7]+'</strong><small>'+reply+' →</small></button><div class=blockTitle>Shared space</div>'+
+ (haveStory()?action('storyEntry','@Cake','Our story',party>=0?'Birthday today · Open the vault':'Birthdays, timeline and surprises'):'')+
  action('just','@Heart','Just for us',n?.until>Date.now()?partner()+' · '+needs[n.n]:inboxBadge()?'New from '+partner():'Touch, check-ins, letters and voice notes')+
  action('photo','@Camera','Two worlds','Today’s photo challenge')+
  action('signals','@HeartPulse','Little signals','Heartbeat, goodnight and more')+
@@ -220,7 +221,7 @@ function together(){
  action('wish','@ListChecks','Our wishlist',(state.wishes||[]).filter(x=>!x.done).length+' plans left to try')+
  action('song','@Music','Listen & watch','Music, video and now playing')+
  action('note','@Camera','New memory','Save a photo or note'))
- $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
+ $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;if($('#storyEntry'))$('#storyEntry').onclick=story;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
 }
 $('#together').onclick=together
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}

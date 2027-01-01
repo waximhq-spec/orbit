@@ -61,7 +61,7 @@ async function pull(){
   }
   const changes=versions.filter(v=>{
    if(v.rev===rows.get(v.k)?.rev)return false
-   if(!v.k.startsWith('clip')&&!v.k.startsWith('voice:'))return true
+   if(!v.k.startsWith('clip')&&!v.k.startsWith('voice:')&&!v.k.startsWith(partPrefix))return true
    rows.set(v.k,v);delete state[v.k];inboxBadge()
    if(started&&dlg.open)roomChange?.(v.k)
    return false
