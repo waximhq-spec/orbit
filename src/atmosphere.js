@@ -11,7 +11,7 @@ async function refreshClouds(){
  if(!tex||cloudLoading||document.hidden||Date.now()-cloudCheck<900000)return
  cloudLoading=true;cloudCheck=Date.now();satelliteStatus()
  try{
-  const res=await fetch(satelliteService+'request=GetCapabilities',{signal:AbortSignal.timeout(16000)})
+  const res=await fetch(satelliteService+'request=GetCapabilities',{signal:AbortSignal.timeout(30000)})
   if(!res.ok)throw Error()
   const xml=await res.text(),start=xml.indexOf('<Name>mumi:worldcloudmap_ir108</Name>')
   if(start===-1)throw Error()
@@ -19,7 +19,7 @@ async function refreshClouds(){
   const stamp=Date.parse(time)
   if(!Number.isFinite(stamp)||stamp<=satelliteTime||stamp>Date.now()+3600000)return
   const url=satelliteService+'version=1.1.1&request=GetMap&layers=mumi:worldcloudmap_ir108&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=1024&height=512&format=image/png&transparent=true&time='+encodeURIComponent(time)
-  const result=await fetch(url,{signal:AbortSignal.timeout(22000)})
+  const result=await fetch(url,{signal:AbortSignal.timeout(90000)})
   if(!result.ok)throw Error()
   const ir=await createImageBitmap(await result.blob())
   const c=document.createElement('canvas');c.width=1024;c.height=512
