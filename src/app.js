@@ -5,6 +5,7 @@ let me=+sessionStorage.orbitSide||0, state=access?{}:JSON.parse(localStorage.orb
 function msg(m){let t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tid);tid=setTimeout(()=>t.hidden=true,3500)}
 let parentSheet=null
 function modal(title,html){
+ leaveSheet()
  const nested=['Draw together','Daily question','Our wishlist','Now playing','New memory'].includes(title)
  if(nested&&['Together','Memories'].includes($('h2').textContent))parentSheet=$('h2').textContent
  dlg.classList.toggle('nested',nested&&!!parentSheet)
@@ -146,14 +147,14 @@ $('#milestones').onclick=()=>{if(festival())return celebrate();
  modal('Our anniversary','<div class=feature><span class=row>@Heart '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box>@TreePine '+h.christmas+' Christmases together</div><div class=box>@Sparkles '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p><button id=recapBtn class=box>@Heart Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate
 }
 
-function ping(from){center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
+function ping(from){shootingStar();center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
 function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
 const bus=access?null:new BroadcastChannel('orbit-local')
 function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
 function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);onExtra(key);if(dlg.open&&$('#q'))together();if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#new')&&key==='moments')memories();if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
 if(bus)bus.onmessage=e=>receive(e.data)
 $('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
-function update(k='loc'){if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
+function update(k='loc'){inboxBadge();if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
 function keyFor(p){return p.lat+','+p.lon}
 async function forecast(p){
 let key=keyFor(p);if(weather[key])return
@@ -203,21 +204,23 @@ modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or
 all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption()}
 const prompts=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?']
 function together(){
+ const n=state['need'+(1-me)]
  const day=Math.floor(Date.now()/86400000), k='answer'+day+'-'
  const reply=state[k+me]?(state[k+(1-me)]?'Read both answers':'Waiting for a reply'):'Answer today’s question'
  const action=(id,icon,title,subtitle)=>'<button class=box id='+id+'><span class=itemIcon>'+icon+'</span><span>'+title+'<small>'+subtitle+'</small></span><span class=arrow>@ChevronRight</span></button>'
  modal('Together','<button class=feature id=q><span class=row>@MessageCircleHeart Today’s question</span><strong>'+prompts[day%7]+'</strong><small>'+reply+' →</small></button><div class=blockTitle>Shared space</div>'+
+ action('just','@Heart','Just for us',n?.until>Date.now()?partner()+' · '+needs[n.n]:inboxBadge()?'New from '+partner():'Touch, check-ins, letters and voice notes')+
  action('photo','@Camera','Two worlds','Today’s photo challenge')+
  action('signals','@HeartPulse','Little signals','Heartbeat, goodnight and more')+
  action('jar','@Mail','Love jar','Leave a note or pick one')+
  action('plan','@CalendarDays','Our calendar','Plan a date or your next meeting')+
- action('games','@Gamepad2','Game night','Three games and your shared pet')+
- action('post','@Send','Send a postcard','Their widget and lock screen')+
+ action('games','@Gamepad2','Game night','Quizzes, drawing, date roulette and more')+
+ action('post','@Send','Home screen','Postcards, handwriting and widget style')+
  action('draw','@PencilLine','Draw together','Open your shared canvas')+
  action('wish','@ListChecks','Our wishlist',(state.wishes||[]).filter(x=>!x.done).length+' plans left to try')+
  action('song','@Music','Listen & watch','Music, video and now playing')+
  action('note','@Camera','New memory','Save a photo or note'))
- $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;$('#post').onclick=postcard;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
+ $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
 }
 $('#together').onclick=together
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
@@ -236,15 +239,15 @@ let c=$('#pad'),stroke;paint()
 function point(e){let r=c.getBoundingClientRect();stroke.push([Math.round((e.clientX-r.left)*720/r.width),Math.round((e.clientY-r.top)*720/r.height)]);paint([...(state.lines||[]),stroke])}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);stroke=[me];point(e);point(e)};c.onpointermove=e=>{if(stroke)point(e)};c.onlostpointercapture=()=>{if(stroke)save('lines',[...(state.lines||[]),stroke]);stroke=null}
 $('#undo').onclick=()=>save('lines',(state.lines||[]).slice(0,-1));$('#keep').onclick=()=>record('Our sketch',c.toDataURL('image/jpeg',.8))}
-function record(note,img){let p=people[me];if(save('moments',[{name:p.name,note,img,date:Date.now()},...(state.moments||[])])!==false)memories()}
+function record(note,img){let p=people[me];if(save('moments',[{name:p.name,city:{lat:p.lat,lon:p.lon,name:p.name},note,img,date:Date.now()},...(state.moments||[])])!==false)memories()}
 function addMoment(){modal('New memory','<textarea maxlength=600 placeholder="A little moment from today…"></textarea><input id=photo type=file accept="image/*"><p id=error></p><button id=keep class=primary>Save memory</button>')
 $('#keep').onclick=async()=>{let f=$('#photo').files[0],s=$('textarea').value.trim(),img=''
 if(!f&&!s){$('#error').textContent='Write a note or choose a photo.';return}
 try{if(f){let i=await createImageBitmap(f),c=document.createElement('canvas'),scale=min(1,800/max(i.width,i.height));c.width=i.width*scale;c.height=i.height*scale;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75)}record(s,img)}catch{$('#error').textContent='Could not load this photo.'}}}
 function memories(){let items=state.moments||[]
 const date=new Date(),past=items.filter(m=>{const d=new Date(m.date);return d.getMonth()===date.getMonth()&&d.getDate()===date.getDate()&&d.getFullYear()<date.getFullYear()})
-modal('Memories','<button id=new class=primary>@Plus Add a memory</button><div class=tiles><button id=album>@Images Photo diary</button><button id=caps>@Lock Time capsules</button><button id=year>@Sparkles Our year</button><button id=sketch>@PenLine Sketch</button></div>'+(past.length?'<div class=blockTitle>On this day</div>'+past.map(m=>'<div class=box>'+esc(m.note)+(m.img?'<img src="'+esc(m.img)+'">':'')+'</div>').join(''):'')+'<div class=blockTitle>Our scrapbook</div>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'>@Trash2</button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div class=memory>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
-$('#album').onclick=archive;$('#caps').onclick=()=>capsule();$('#year').onclick=celebrate;$('#sketch').onclick=draw;$('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
+modal('Memories','<button id=new class=primary>@Plus Add a memory</button><div class=tiles><button id=constellation>@Stars Our stars</button><button id=mapMem>@Map Memory map</button><button id=movie>@Clapperboard One second</button><button id=booth>@Camera Photo booth</button><button id=page>@BookHeart Make a page</button><button id=album>@Images Photo diary</button><button id=caps>@Lock Time capsules</button><button id=year>@Sparkles Our year</button><button id=sketch>@PenLine Sketch</button></div>'+(past.length?'<div class=blockTitle>On this day</div>'+past.map(m=>'<div class=box>'+esc(m.note)+(m.img?'<img src="'+esc(m.img)+'">':'')+'</div>').join(''):'')+'<div class=blockTitle>Our scrapbook</div>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'>@Trash2</button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div class=memory>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
+$('#constellation').onclick=()=>memorySky();$('#mapMem').onclick=()=>memorySky(true);$('#movie').onclick=reel;$('#booth').onclick=booth;$('#page').onclick=()=>stationery(true);$('#album').onclick=archive;$('#caps').onclick=()=>capsule();$('#year').onclick=celebrate;$('#sketch').onclick=draw;$('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
 $('#mem').onclick=memories
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})

@@ -117,7 +117,7 @@ function photoPair(day){
 }
 function daily(back=together){
  const d=photoDay(),time=promptTime(d)
- sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail'][d%7]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Take or choose today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
+ sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail','Today’s sky','A meal I’d share','The color of my day','A familiar street','Somewhere peaceful','A shadow','My favorite mug','A little bit of green','What I’m wearing','A view from a window','A sign of the season','Something that reminds me of you','One thing I made','A place I love','My favorite light','Something round','Where I’m sitting','My evening','A tiny victory','Something surprising','How my morning started','My current read','A local treat','An everyday ritual'][d%31]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Take or choose today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
  $('#sharePhoto').onclick=async()=>{
   const f=$('#dailyFile').files[0];if(!f)return info('Choose a picture first.')
   try{const img=await shrink(f,640);if(dlg.open&&$('#sharePhoto')&&save('daily'+d+'-'+me,{img,at:Date.now()})!==false)daily(back)}catch{info('Try another image.')}
@@ -136,7 +136,7 @@ function postcard(){
 
 function plans(){
  const events=items('plan:').sort((a,b)=>a.at-b.at)
- sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Virtual date</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan>@Plus Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event">@Trash2</button></div><small>${esc(x.kind)} · ${x.at>Date.now()?countdown(x.at):'Past'}<br>${bothTimes(x.at)}</small></div>`).join(''))
+ sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Date night</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan>@Plus Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event">@Trash2</button></div><small>${esc(x.kind)} · ${x.at>Date.now()?countdown(x.at):'Past'}<br>${bothTimes(x.at)}</small></div>`).join(''))
  $('#addPlan').onclick=()=>{
   const name=$('#planName').value.trim(),kind=$('#planType').value,at=Date.parse($('#planWhen').value+(me?'+08:00':'+05:30'))
   if(!name||!(at>Date.now()))return info('Choose a name and a future time.')
@@ -145,8 +145,8 @@ function plans(){
  all('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('Remove this event for both of you?')){save(events[b.dataset.remove].key,null);plans()}})
 }
 function games(){
- sheet('Game night',actionRow('tic','@Grid3X3','Tic-tac-toe','Take turns on the same board')+actionRow('rather','@Shuffle','Would you rather?','Compare your picks')+actionRow('know','@Heart','How well do you know me?','Guess each other’s favorites')+actionRow('pet','@PawPrint','Our little pet','Feed, play and rest together'))
- $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#pet').onclick=pet
+ sheet('Game night',actionRow('tic','@Grid3X3','Tic-tac-toe','Take turns on the same board')+actionRow('rather','@Shuffle','Would you rather?','Compare your picks')+actionRow('know','@Heart','How well do you know me?','Guess each other’s favorites')+actionRow('rps','@Hand','Rock, paper, scissors','Play ten rounds a day')+actionRow('guess','@Pencil','Draw & guess','One draws, one guesses')+actionRow('dateWheel','@Sparkles','Date roulette','Pick an activity together')+actionRow('challenge','@Camera','Daily challenge','Trade photos from your day'))
+ $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#rps').onclick=()=>rps();$('#guess').onclick=guessDraw;$('#dateWheel').onclick=roulette;$('#challenge').onclick=()=>daily(games)
 }
 function board(){
  const moves=state.board?.moves||[],squares=Array(9).fill('')
@@ -168,14 +168,6 @@ function quiz(guess,i=0){
  content.dataset.round=key;content.dataset.quiz=guess?'yes':'no';content.dataset.index=i
  if(!a)$('#choose').onclick=()=>{if(save(key+me,{pick:+$('#myPick').value,guess:guess?+$('#guessPick').value:null})!==false)quiz(guess,i)}
  $('#prev').onclick=()=>quiz(guess,(i+9)%10);$('#next').onclick=()=>quiz(guess,(i+1)%10)
-}
-function pet(){
- const mine=state['care'+me]||{},p=[state.care0,state.care1].filter(Boolean),last=Math.max(...p.map(a=>a.at),0)
- const count=p.reduce((n,a)=>n+(a.count||0),0),recent=p.find(a=>a.at===last)
- const status=Date.now()-last>21600000?'Ready for a snack':recent?.act==='Nap'?'Fast asleep':recent?.act==='Feed'?'Full and cozy':'Happy and playful'
- sheet('Our little pet',`<div id=pet class=feature><span class=fox>🦊</span><strong>${esc(state.petname||'Nova')}</strong><span>${status}</span><small>Level ${1+Math.floor(count/10)} · ${count} moments of care</small></div><div class=row>${['Feed','Play','Nap'].map(a=>'<button class=soft data-care="'+a+'">'+a+'</button>').join('')}</div>${[0,1].map(i=>'<p>'+who(i)+' · '+esc(state['care'+i]?.act||'No visits yet')+'</p>').join('')}<button id=rename class=soft>Rename</button>`,games)
- all('[data-care]').forEach(b=>b.onclick=()=>{save('care'+me,{act:b.dataset.care,count:(mine.count||0)+1,at:Date.now()});pet()})
- $('#rename').onclick=()=>{sheet('Name your fox','<input id=foxName maxlength=22 placeholder="Nova"><button id=saveName class=primary>Save name</button>',pet);$('#saveName').onclick=()=>{const name=$('#foxName').value.trim();if(name){save('petname',name);pet()}}}
 }
 function mediaHub(){
  sheet('Listen & watch',actionRow('songs','@Music','Now playing','Share your current song')+actionRow('listen','@Headphones','Music room','Play audio together')+actionRow('watch','@Film','Movie night','Watch a video together'))
@@ -216,7 +208,7 @@ function capsule(anniversary=false){
  let next=date?Date.UTC(now.getUTCFullYear(),+date.slice(5,7)-1,+date.slice(8))-19800000:0
  if(next<=Date.now()&&date)next=Date.UTC(now.getUTCFullYear()+1,+date.slice(5,7)-1,+date.slice(8))-19800000
  if(anniversary&&!date)return
- const allLetters=items('capsule:').filter(l=>!!l.anniversary===anniversary)
+ const allLetters=items('capsule:').filter(l=>!l.morning&&!!l.anniversary===anniversary)
  sheet(anniversary?'Anniversary letters':'Time capsules',`<p>${anniversary?'Write for your next anniversary, '+localTime(next,0,true)+'.':'Choose a date to unlock a letter at midnight in Kashmir.'}</p>${anniversary?'':'<input type=date id=openDate>'}<textarea id=letter maxlength=2800 placeholder="Dear you…"></textarea><button id=seal class=primary>Seal my letter</button><div id=capsules>${allLetters.map(l=>'<div class=box><small>'+who(l.from)+' · '+new Date(l.unlock+19800000).toISOString().slice(0,10)+'</small><div class=memory>'+(l.unlock<=Date.now()?esc(l.text):'🔒 Sealed')+'</div></div>').join('')}</div>`,anniversary?celebrate:memories)
  $('#seal').onclick=()=>{
   const unlock=anniversary?next:Date.parse($('#openDate').value+'T00:00:00+05:30'),text=$('#letter').value.trim()
@@ -249,7 +241,7 @@ function onExtra(k){
  if(k==='signal'+(1-me)&&Date.now()-state[k]?.at<20000)signalEffect(state[k].type,true)
  if(!dlg.open)return
  if($('#board')&&k==='board')board()
- if($('#pet')&&(k.startsWith('care')||k==='petname'))pet()
+ roomChange?.(k)
  if($('#pairToday')&&k.startsWith('daily'))$('#pairToday').innerHTML=photoPair(photoDay())
  if($('#next')&&content.dataset.round&&k.startsWith(content.dataset.round))quiz(content.dataset.quiz==='yes',+content.dataset.index)
  if($('#mediaRoom')&&k==='media'){
@@ -259,6 +251,7 @@ function onExtra(k){
  if($('#addPlan')&&k.startsWith('plan:')&&!$('#planName').value&&!$('#planWhen').value)plans()
 }
 function dailyTick(){
+ inboxBadge()
  const next=items('plan:').filter(x=>x.kind==='Meeting in person'&&x.at>Date.now()).at(-1)
  const el=$('#meeting')
  if(el)el.textContent=next?'Meet in '+countdown(next.at):''

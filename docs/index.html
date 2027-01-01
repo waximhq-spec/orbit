@@ -182,6 +182,36 @@ dialog[open]{animation:enter .18s ease-out}
 #faceDial.both+strong{color:#ffb5d7}
 #faceLabel{font-size:20px}
 @media(prefers-reduced-motion:no-preference){#needle{transition:transform .13s linear}}
+body[data-season=Frost]{--glow:#70caff22}
+body[data-season=Bloom]{--glow:#ffa8dd25}
+body[data-season=Sunset]{--glow:#ac7cff2b}
+body[data-season=Amber]{--glow:#ffb27728}
+body:before{content:"";pointer-events:none;position:fixed;inset:0;background:radial-gradient(ellipse at top,var(--glow,transparent),transparent 64%)}
+.tiles button:last-child:nth-child(odd){grid-column:1/-1}
+#touchSky,#starMap,.nightSky{background:radial-gradient(1px 1px at 30% 25%,#ffffffe6,transparent) 0 0/51px 67px,radial-gradient(1px 1px at 60% 80%,#cbefff,transparent) 0 0/79px 45px,radial-gradient(ellipse at top,#222d53,#090b20 78%);border-radius:20px;overflow:hidden;position:relative}
+#touchSky{aspect-ratio:1;touch-action:none;user-select:none}
+#touchSky i{width:11%;aspect-ratio:1;position:absolute;background:#afe0ff;box-shadow:0 0 40px 10px #64bcff88;border-radius:50%;transform:translate(-50%,-50%)}
+#touchSky i+i{background:#ffb5dd;box-shadow:0 0 40px 10px #fa86c688}
+#touchSky.lit{box-shadow:inset 0 0 80px #fea0ff69}
+#touchHint,#filmDate{text-align:center;color:#b1deff}
+#starMap button{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;color:#99daff;text-shadow:0 0 8px #61b6fa;font-size:19px}
+#starMap button.selected{color:#ffabd5;text-shadow:0 0 10px #fb59bd;font-size:25px}
+#starMap canvas,.ink,#strip,#film,#theirArt{display:block;width:100%;border-radius:15px;touch-action:none}
+#strip,#film{max-width:292px;justify-self:center;background:#0a0c20}
+#film{aspect-ratio:1}
+.ink{background:#10142a}
+#content audio,#content input[type=file]{width:100%;max-width:100%}
+#content>*{min-width:0}
+#voiceList,#starEntry,#listenBack{display:grid;gap:12px}
+#voiceList .box,#starEntry .box,.paper{display:grid;gap:10px;overflow-wrap:anywhere}
+.tiles button.chosen{background:#93d5ff;color:#112746}
+#roulette span,.nightSky strong{display:inline-block;font-size:44px;color:#bbe2ff}
+.pingStar{position:fixed;width:23vw;left:0;height:2px;background:linear-gradient(90deg,transparent,#eefaff);filter:drop-shadow(0 0 4px #7fccff);pointer-events:none;z-index:4}
+#strip,#film{touch-action:auto}
+#just{border-color:#85caff47;background:linear-gradient(115deg,#65bdff19,#eea0ff0d)}
+#together.fresh{color:#ffc1dd}
+#together.fresh:after{content:"";width:6px;height:6px;background:#ff9dc8;border-radius:50%}
+
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
@@ -578,7 +608,13 @@ async function pull(){
    versions.push(...page)
    if(page.length<500)break
   }
-  const changes=versions.filter(v=>v.rev!==(rows.get(v.k)?.rev||0))
+  const changes=versions.filter(v=>{
+   if(v.rev===rows.get(v.k)?.rev)return false
+   if(!v.k.startsWith('clip')&&!v.k.startsWith('voice:'))return true
+   rows.set(v.k,v);delete state[v.k];inboxBadge()
+   if(started&&dlg.open)roomChange?.(v.k)
+   return false
+  })
   if(changes.length){
    for(let i=0;i<changes.length;i+=40){
     const batch=await request('orbit?k=in.('+changes.slice(i,i+40).map(v=>encodeURIComponent(v.k)).join(',')+')')
@@ -649,7 +685,7 @@ async function connect(){
   offerLocation()
   client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
   channel=client.channel('orbit-'+room.val)
-  channel.on('broadcast',{event:'facing'},({payload})=>receiveFacing(payload)).on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
+  channel.on('broadcast',{event:'play'},({payload})=>onRelay(payload)).on('broadcast',{event:'facing'},({payload})=>receiveFacing(payload)).on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
     live=status==='SUBSCRIBED'
     indicator(live?'Live':'Syncing')
     visibility();if(live)pull()
@@ -658,8 +694,8 @@ async function connect(){
 }
 function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
- modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg> Manage my location</button><button id=edit class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.267 2.08a10 10 0 1 0 8.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg> Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg> Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg> '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
- $('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
+ modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button class=box id=skyLooks><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg> Sky &amp; widget colors</button><button id=geo class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg> Manage my location</button><button id=edit class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.267 2.08a10 10 0 1 0 8.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg> Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg> Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg> '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
+ $('#skyLooks').onclick=looks;$('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
 }
 function startSync(){
  if(!access)return
@@ -684,6 +720,7 @@ let me=+sessionStorage.orbitSide||0, state=access?{}:JSON.parse(localStorage.orb
 function msg(m){let t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tid);tid=setTimeout(()=>t.hidden=true,3500)}
 let parentSheet=null
 function modal(title,html){
+ leaveSheet()
  const nested=['Draw together','Daily question','Our wishlist','Now playing','New memory'].includes(title)
  if(nested&&['Together','Memories'].includes($('h2').textContent))parentSheet=$('h2').textContent
  dlg.classList.toggle('nested',nested&&!!parentSheet)
@@ -825,14 +862,14 @@ $('#milestones').onclick=()=>{if(festival())return celebrate();
  modal('Our anniversary','<div class=feature><span class=row><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg> '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7z"/><path d="M12 22v-3"/></svg> '+h.christmas+' Christmases together</div><div class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p><button id=recapBtn class=box><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg> Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate
 }
 
-function ping(from){center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
+function ping(from){shootingStar();center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
 function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
 const bus=access?null:new BroadcastChannel('orbit-local')
 function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
 function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);onExtra(key);if(dlg.open&&$('#q'))together();if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#new')&&key==='moments')memories();if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
 if(bus)bus.onmessage=e=>receive(e.data)
 $('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
-function update(k='loc'){if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
+function update(k='loc'){inboxBadge();if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
 function keyFor(p){return p.lat+','+p.lon}
 async function forecast(p){
 let key=keyFor(p);if(weather[key])return
@@ -882,21 +919,23 @@ modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or
 all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption()}
 const prompts=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?']
 function together(){
+ const n=state['need'+(1-me)]
  const day=Math.floor(Date.now()/86400000), k='answer'+day+'-'
  const reply=state[k+me]?(state[k+(1-me)]?'Read both answers':'Waiting for a reply'):'Answer today’s question'
  const action=(id,icon,title,subtitle)=>'<button class=box id='+id+'><span class=itemIcon>'+icon+'</span><span>'+title+'<small>'+subtitle+'</small></span><span class=arrow><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></button>'
  modal('Together','<button class=feature id=q><span class=row><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 5.004 2.224 3 3 0 0 1-.832 2.083l-3.447 3.62a1 1 0 0 1-1.45-.001z"/></svg> Today’s question</span><strong>'+prompts[day%7]+'</strong><small>'+reply+' →</small></button><div class=blockTitle>Shared space</div>'+
+ action('just','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','Just for us',n?.until>Date.now()?partner()+' · '+needs[n.n]:inboxBadge()?'New from '+partner():'Touch, check-ins, letters and voice notes')+
  action('photo','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','Two worlds','Today’s photo challenge')+
  action('signals','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>','Little signals','Heartbeat, goodnight and more')+
  action('jar','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>','Love jar','Leave a note or pick one')+
  action('plan','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>','Our calendar','Plan a date or your next meeting')+
- action('games','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg>','Game night','Three games and your shared pet')+
- action('post','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></svg>','Send a postcard','Their widget and lock screen')+
+ action('games','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg>','Game night','Quizzes, drawing, date roulette and more')+
+ action('post','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></svg>','Home screen','Postcards, handwriting and widget style')+
  action('draw','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>','Draw together','Open your shared canvas')+
  action('wish','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>','Our wishlist',(state.wishes||[]).filter(x=>!x.done).length+' plans left to try')+
  action('song','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></svg>','Listen & watch','Music, video and now playing')+
  action('note','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','New memory','Save a photo or note'))
- $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;$('#post').onclick=postcard;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
+ $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
 }
 $('#together').onclick=together
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
@@ -915,15 +954,15 @@ let c=$('#pad'),stroke;paint()
 function point(e){let r=c.getBoundingClientRect();stroke.push([Math.round((e.clientX-r.left)*720/r.width),Math.round((e.clientY-r.top)*720/r.height)]);paint([...(state.lines||[]),stroke])}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);stroke=[me];point(e);point(e)};c.onpointermove=e=>{if(stroke)point(e)};c.onlostpointercapture=()=>{if(stroke)save('lines',[...(state.lines||[]),stroke]);stroke=null}
 $('#undo').onclick=()=>save('lines',(state.lines||[]).slice(0,-1));$('#keep').onclick=()=>record('Our sketch',c.toDataURL('image/jpeg',.8))}
-function record(note,img){let p=people[me];if(save('moments',[{name:p.name,note,img,date:Date.now()},...(state.moments||[])])!==false)memories()}
+function record(note,img){let p=people[me];if(save('moments',[{name:p.name,city:{lat:p.lat,lon:p.lon,name:p.name},note,img,date:Date.now()},...(state.moments||[])])!==false)memories()}
 function addMoment(){modal('New memory','<textarea maxlength=600 placeholder="A little moment from today…"></textarea><input id=photo type=file accept="image/*"><p id=error></p><button id=keep class=primary>Save memory</button>')
 $('#keep').onclick=async()=>{let f=$('#photo').files[0],s=$('textarea').value.trim(),img=''
 if(!f&&!s){$('#error').textContent='Write a note or choose a photo.';return}
 try{if(f){let i=await createImageBitmap(f),c=document.createElement('canvas'),scale=min(1,800/max(i.width,i.height));c.width=i.width*scale;c.height=i.height*scale;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75)}record(s,img)}catch{$('#error').textContent='Could not load this photo.'}}}
 function memories(){let items=state.moments||[]
 const date=new Date(),past=items.filter(m=>{const d=new Date(m.date);return d.getMonth()===date.getMonth()&&d.getDate()===date.getDate()&&d.getFullYear()<date.getFullYear()})
-modal('Memories','<button id=new class=primary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add a memory</button><div class=tiles><button id=album><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg> Photo diary</button><button id=caps><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Time capsules</button><button id=year><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> Our year</button><button id=sketch><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg> Sketch</button></div>'+(past.length?'<div class=blockTitle>On this day</div>'+past.map(m=>'<div class=box>'+esc(m.note)+(m.img?'<img src="'+esc(m.img)+'">':'')+'</div>').join(''):'')+'<div class=blockTitle>Our scrapbook</div>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div class=memory>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
-$('#album').onclick=archive;$('#caps').onclick=()=>capsule();$('#year').onclick=celebrate;$('#sketch').onclick=draw;$('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
+modal('Memories','<button id=new class=primary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add a memory</button><div class=tiles><button id=constellation><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> Our stars</button><button id=mapMem><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Memory map</button><button id=movie><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/></svg> One second</button><button id=booth><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg> Photo booth</button><button id=page><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8.62 9.8A2.25 2.25 0 1 1 12 6.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/></svg> Make a page</button><button id=album><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg> Photo diary</button><button id=caps><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Time capsules</button><button id=year><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> Our year</button><button id=sketch><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg> Sketch</button></div>'+(past.length?'<div class=blockTitle>On this day</div>'+past.map(m=>'<div class=box>'+esc(m.note)+(m.img?'<img src="'+esc(m.img)+'">':'')+'</div>').join(''):'')+'<div class=blockTitle>Our scrapbook</div>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div class=memory>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
+$('#constellation').onclick=()=>memorySky();$('#mapMem').onclick=()=>memorySky(true);$('#movie').onclick=reel;$('#booth').onclick=booth;$('#page').onclick=()=>stationery(true);$('#album').onclick=archive;$('#caps').onclick=()=>capsule();$('#year').onclick=celebrate;$('#sketch').onclick=draw;$('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
 $('#mem').onclick=memories
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})
@@ -1049,7 +1088,7 @@ function photoPair(day){
 }
 function daily(back=together){
  const d=photoDay(),time=promptTime(d)
- sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail'][d%7]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Take or choose today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
+ sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail','Today’s sky','A meal I’d share','The color of my day','A familiar street','Somewhere peaceful','A shadow','My favorite mug','A little bit of green','What I’m wearing','A view from a window','A sign of the season','Something that reminds me of you','One thing I made','A place I love','My favorite light','Something round','Where I’m sitting','My evening','A tiny victory','Something surprising','How my morning started','My current read','A local treat','An everyday ritual'][d%31]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Take or choose today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
  $('#sharePhoto').onclick=async()=>{
   const f=$('#dailyFile').files[0];if(!f)return info('Choose a picture first.')
   try{const img=await shrink(f,640);if(dlg.open&&$('#sharePhoto')&&save('daily'+d+'-'+me,{img,at:Date.now()})!==false)daily(back)}catch{info('Try another image.')}
@@ -1068,7 +1107,7 @@ function postcard(){
 
 function plans(){
  const events=items('plan:').sort((a,b)=>a.at-b.at)
- sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Virtual date</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div><small>${esc(x.kind)} · ${x.at>Date.now()?countdown(x.at):'Past'}<br>${bothTimes(x.at)}</small></div>`).join(''))
+ sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Date night</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div><small>${esc(x.kind)} · ${x.at>Date.now()?countdown(x.at):'Past'}<br>${bothTimes(x.at)}</small></div>`).join(''))
  $('#addPlan').onclick=()=>{
   const name=$('#planName').value.trim(),kind=$('#planType').value,at=Date.parse($('#planWhen').value+(me?'+08:00':'+05:30'))
   if(!name||!(at>Date.now()))return info('Choose a name and a future time.')
@@ -1077,8 +1116,8 @@ function plans(){
  all('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('Remove this event for both of you?')){save(events[b.dataset.remove].key,null);plans()}})
 }
 function games(){
- sheet('Game night',actionRow('tic','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>','Tic-tac-toe','Take turns on the same board')+actionRow('rather','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>','Would you rather?','Compare your picks')+actionRow('know','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','How well do you know me?','Guess each other’s favorites')+actionRow('pet','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/></svg>','Our little pet','Feed, play and rest together'))
- $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#pet').onclick=pet
+ sheet('Game night',actionRow('tic','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>','Tic-tac-toe','Take turns on the same board')+actionRow('rather','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>','Would you rather?','Compare your picks')+actionRow('know','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','How well do you know me?','Guess each other’s favorites')+actionRow('rps','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>','Rock, paper, scissors','Play ten rounds a day')+actionRow('guess','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>','Draw & guess','One draws, one guesses')+actionRow('dateWheel','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>','Date roulette','Pick an activity together')+actionRow('challenge','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','Daily challenge','Trade photos from your day'))
+ $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#rps').onclick=()=>rps();$('#guess').onclick=guessDraw;$('#dateWheel').onclick=roulette;$('#challenge').onclick=()=>daily(games)
 }
 function board(){
  const moves=state.board?.moves||[],squares=Array(9).fill('')
@@ -1100,14 +1139,6 @@ function quiz(guess,i=0){
  content.dataset.round=key;content.dataset.quiz=guess?'yes':'no';content.dataset.index=i
  if(!a)$('#choose').onclick=()=>{if(save(key+me,{pick:+$('#myPick').value,guess:guess?+$('#guessPick').value:null})!==false)quiz(guess,i)}
  $('#prev').onclick=()=>quiz(guess,(i+9)%10);$('#next').onclick=()=>quiz(guess,(i+1)%10)
-}
-function pet(){
- const mine=state['care'+me]||{},p=[state.care0,state.care1].filter(Boolean),last=Math.max(...p.map(a=>a.at),0)
- const count=p.reduce((n,a)=>n+(a.count||0),0),recent=p.find(a=>a.at===last)
- const status=Date.now()-last>21600000?'Ready for a snack':recent?.act==='Nap'?'Fast asleep':recent?.act==='Feed'?'Full and cozy':'Happy and playful'
- sheet('Our little pet',`<div id=pet class=feature><span class=fox>🦊</span><strong>${esc(state.petname||'Nova')}</strong><span>${status}</span><small>Level ${1+Math.floor(count/10)} · ${count} moments of care</small></div><div class=row>${['Feed','Play','Nap'].map(a=>'<button class=soft data-care="'+a+'">'+a+'</button>').join('')}</div>${[0,1].map(i=>'<p>'+who(i)+' · '+esc(state['care'+i]?.act||'No visits yet')+'</p>').join('')}<button id=rename class=soft>Rename</button>`,games)
- all('[data-care]').forEach(b=>b.onclick=()=>{save('care'+me,{act:b.dataset.care,count:(mine.count||0)+1,at:Date.now()});pet()})
- $('#rename').onclick=()=>{sheet('Name your fox','<input id=foxName maxlength=22 placeholder="Nova"><button id=saveName class=primary>Save name</button>',pet);$('#saveName').onclick=()=>{const name=$('#foxName').value.trim();if(name){save('petname',name);pet()}}}
 }
 function mediaHub(){
  sheet('Listen & watch',actionRow('songs','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></svg>','Now playing','Share your current song')+actionRow('listen','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>','Music room','Play audio together')+actionRow('watch','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>','Movie night','Watch a video together'))
@@ -1148,7 +1179,7 @@ function capsule(anniversary=false){
  let next=date?Date.UTC(now.getUTCFullYear(),+date.slice(5,7)-1,+date.slice(8))-19800000:0
  if(next<=Date.now()&&date)next=Date.UTC(now.getUTCFullYear()+1,+date.slice(5,7)-1,+date.slice(8))-19800000
  if(anniversary&&!date)return
- const allLetters=items('capsule:').filter(l=>!!l.anniversary===anniversary)
+ const allLetters=items('capsule:').filter(l=>!l.morning&&!!l.anniversary===anniversary)
  sheet(anniversary?'Anniversary letters':'Time capsules',`<p>${anniversary?'Write for your next anniversary, '+localTime(next,0,true)+'.':'Choose a date to unlock a letter at midnight in Kashmir.'}</p>${anniversary?'':'<input type=date id=openDate>'}<textarea id=letter maxlength=2800 placeholder="Dear you…"></textarea><button id=seal class=primary>Seal my letter</button><div id=capsules>${allLetters.map(l=>'<div class=box><small>'+who(l.from)+' · '+new Date(l.unlock+19800000).toISOString().slice(0,10)+'</small><div class=memory>'+(l.unlock<=Date.now()?esc(l.text):'🔒 Sealed')+'</div></div>').join('')}</div>`,anniversary?celebrate:memories)
  $('#seal').onclick=()=>{
   const unlock=anniversary?next:Date.parse($('#openDate').value+'T00:00:00+05:30'),text=$('#letter').value.trim()
@@ -1181,7 +1212,7 @@ function onExtra(k){
  if(k==='signal'+(1-me)&&Date.now()-state[k]?.at<20000)signalEffect(state[k].type,true)
  if(!dlg.open)return
  if($('#board')&&k==='board')board()
- if($('#pet')&&(k.startsWith('care')||k==='petname'))pet()
+ roomChange?.(k)
  if($('#pairToday')&&k.startsWith('daily'))$('#pairToday').innerHTML=photoPair(photoDay())
  if($('#next')&&content.dataset.round&&k.startsWith(content.dataset.round))quiz(content.dataset.quiz==='yes',+content.dataset.index)
  if($('#mediaRoom')&&k==='media'){
@@ -1191,6 +1222,7 @@ function onExtra(k){
  if($('#addPlan')&&k.startsWith('plan:')&&!$('#planName').value&&!$('#planWhen').value)plans()
 }
 function dailyTick(){
+ inboxBadge()
  const next=items('plan:').filter(x=>x.kind==='Meeting in person'&&x.at>Date.now()).at(-1)
  const el=$('#meeting')
  if(el)el.textContent=next?'Meet in '+countdown(next.at):''
@@ -1557,6 +1589,447 @@ let receiveFacing
  addEventListener('pagehide',stop)
  addEventListener('offline',()=>{forget();if(session)fail('Reconnect to Orbit to use the compass.')})
 })()
+
+
+// A sheet owns its listeners, streams and timers until it is replaced.
+let leaveRoom=null,roomMessage=null,roomChange=null
+function leaveSheet(){
+ const stop=leaveRoom
+ leaveRoom=roomMessage=roomChange=null
+ stop?.()
+}
+dlg.addEventListener('close',leaveSheet)
+function relay(kind,data){
+ if(live)channel.send({type:'broadcast',event:'play',payload:{kind,side:me,data}})
+}
+function onRelay(p){if(dlg.open&&p?.side===1-me)roomMessage?.(p.kind,p.data)}
+function touchTogether(){
+ sheet('Touch together','<p>Open this on both phones. Hold anywhere on the sky and move your lights together.</p><div id=touchSky><i></i><i></i></div><strong id=touchHint role=status>Touch the sky</strong><small>Only your touch position on this pad is shared while you play.</small>')
+ const pad=$('#touchSky'),dots=all('#touchSky i'),hint=$('#touchHint')
+ let mine,other,hit=false,last=0,timeout
+ function paint(){
+  ;[mine,other].forEach((p,i)=>{
+   dots[i].hidden=!p
+   if(p){dots[i].style.left=100*p.x+'%';dots[i].style.top=100*p.y+'%'}
+  })
+  const near=mine&&other&&Math.hypot(mine.x-other.x,mine.y-other.y)<.115
+  if(near&&!hit){if(window.orbitTouch)window.orbitTouch();else if(!window.orbitNative)navigator.vibrate?.(100)}
+  hit=!!near;pad.classList.toggle('lit',hit)
+  hint.textContent=!live?'Connect both phones to play':hit?'Together ♥':!mine?'Touch the sky':other?'Follow their light':'Waiting for their touch…'
+ }
+ function move(e){
+  if(!e.isPrimary||!pad.hasPointerCapture(e.pointerId))return
+  const r=pad.getBoundingClientRect()
+  mine={x:max(0,min(1,(e.clientX-r.left)/r.width)),y:max(0,min(1,(e.clientY-r.top)/r.height))}
+  if(Date.now()-last>145){relay('touch',mine);last=Date.now()}
+  paint()
+ }
+ pad.onpointerdown=e=>{if(e.isPrimary){pad.setPointerCapture(e.pointerId);move(e)}}
+ pad.onpointermove=move
+ function release(){if(mine)relay('touch',null);mine=null;paint()}
+ pad.onlostpointercapture=release
+ roomMessage=(kind,p)=>{
+  if(kind!=='touch')return
+  other=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null;paint()
+  clearTimeout(timeout);timeout=setTimeout(()=>{other=null;paint()},1800)
+ }
+ const beat=setInterval(()=>{if(document.hidden)release();else if(mine&&Date.now()-last>280)relay('touch',mine)},450)
+ leaveRoom=()=>{release();clearInterval(beat);clearTimeout(timeout)}
+ paint()
+}
+const needs=['A little reassurance','Some quiet time','Can we call?','I could use some comfort','Let’s talk later','I’m tired','I miss you','Just sending love']
+function checkIn(){
+ markRead('need')
+ const mine=state['need'+me],other=state['need'+(1-me)]
+ sheet('What I need','<div class=feature><small>'+partner()+' · Last four hours</small><strong>'+esc(other?.until>Date.now()?needs[other.n]:'No request right now')+'</strong></div><div class=tiles>'+needs.map((n,i)=>'<button data-need='+i+' class="'+(mine?.until>Date.now()&&mine.n===i?'chosen':'')+'">'+n+'</button>').join('')+'</div><small>Tap once to share in Orbit for four hours.</small><button class=soft id=clearNeed>Clear mine</button>')
+ all('[data-need]').forEach(b=>b.onclick=()=>{if(save('need'+me,{n:+b.dataset.need,until:Date.now()+14400000})!==false)checkIn()})
+ $('#clearNeed').onclick=()=>{save('need'+me,null);checkIn()}
+ roomChange=k=>{if(k.startsWith('need'))checkIn()}
+}
+function mail(){
+ markRead('letters')
+ const letters=[...items('letter:'),...items('capsule:').filter(x=>x.morning)].sort((a,b)=>b.at-a.at)
+ const list=letters.map((l,i)=>`<div class=box><small>${who(l.from)} · ${localTime(l.at,me,true)}</small><strong>${esc(l.label)}</strong>${l.unlock>Date.now()?'<small>Opens '+localTime(l.unlock,me,true)+'</small>':'<button class=soft data-read='+i+'>Read letter</button>'}</div>`).join('')
+ sheet('Letters','<select id=occasion>'+['Open when you miss me','Open when you’re worried','Open when you can’t sleep','Open when you need a laugh','Open when you’re proud','Morning surprise','Goodnight'].map(x=>'<option>'+x+'</option>').join('')+'</select><textarea id=mailBody maxlength=2600 placeholder="A few words, just for you…"></textarea><small id=mailExplain></small><button id=postLetter class=primary>Leave a letter</button><div class=blockTitle>Our letters</div>'+(list||'<p>Your first letter will appear here.</p>'))
+ const choice=$('#occasion')
+ choice.onchange=()=>$('#mailExplain').textContent=choice.selectedIndex===5?'Unlocks at the next 7 am in '+people[1-me].name+'.':choice.selectedIndex===6?'Send a goodnight signal with your letter.':'Your partner chooses when to open it.'
+ choice.onchange()
+ $('#postLetter').onclick=()=>{
+  const text=$('#mailBody').value.trim(),morning=choice.selectedIndex===5,at=Date.now()
+  if(!text)return info('Write a few words first.')
+  const offset=me?19800000:28800000
+  const unlock=morning?(Math.floor((at+offset-25200000)/DAYMS)+1)*DAYMS+25200000-offset:0
+  if(save((morning?'capsule:':'letter:')+crypto.randomUUID()+':'+me,{text,at,from:me,label:choice.value,unlock,morning})===false)return
+  if(choice.selectedIndex===6)save('signal'+me,{type:'night',at})
+  mail()
+ }
+ all('[data-read]').forEach(b=>b.onclick=()=>{
+  const l=letters[b.dataset.read]
+  sheet(l.label,'<div class="feature paper"><small>'+who(l.from)+' · '+localTime(l.at,me,true)+'</small><div class=memory>'+esc(l.text)+'</div></div><button class=soft id=fold>Fold letter</button>',mail)
+  $('#fold').onclick=mail
+ })
+ roomChange=k=>{if((k.startsWith('letter:')||k.startsWith('capsule:'))&&!$('#mailBody').value)mail()}
+}
+function goodnight(){
+ sheet('Goodnight','<div class="feature nightSky"><strong>☾</strong><span>'+partner()+' · '+localTime(Date.now(),1-me)+'</span><small>Leave a few words for tonight, or a surprise for morning.</small></div><button class=primary id=sleepPing>Send a goodnight signal</button><button class=soft id=nightNote>Write a goodnight letter</button><button class=soft id=dawnNote>Leave a morning surprise</button>')
+ $('#sleepPing').onclick=()=>sendSignal('night')
+ function write(i){mail();$('#occasion').selectedIndex=i;$('#occasion').onchange()}
+ $('#nightNote').onclick=()=>write(6);$('#dawnNote').onclick=()=>write(5)
+}
+function asData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
+function voices(){
+ sheet('Voice notes','<div class=feature><small id=length>Up to 30 seconds · preview before sending</small><button class=primary id=recordVoice><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg> Record</button><div id=listenBack></div></div><div id=voiceList></div>')
+ const btn=$('#recordVoice'),preview=$('#listenBack')
+ let recorder,stream,timer,gone=false
+ let limit=6,loadId=0
+ async function list(){
+  const id=++loadId
+  let notes=items('voice:')
+  if(access){
+   try{
+    const result=await request('orbit?k=like.voice:*&val=not.is.null&order=rev.desc&limit='+(limit+1))
+    if(gone||id!==loadId)return
+    notes=result.filter(r=>r.k.startsWith('voice:')&&r.val?.src).map(r=>({...r.val,key:r.k}))
+   }catch{if(!gone)info('Could not load voice notes. Reopen to retry.');return}
+  }
+  markRead('audio')
+  $('#voiceList').innerHTML=notes.slice(0,limit).map((v,i)=>'<div class=box><small>'+who(v.from)+' · '+localTime(v.at,me,true)+'</small><audio controls preload=none src="'+esc(v.src)+'"></audio>'+(v.from===me?'<button data-erase='+i+'>Remove</button>':'')+'</div>').join('')+(notes.length>limit?'<button class=soft id=older>Older notes</button>':'')
+  if($('#older'))$('#older').onclick=()=>{limit+=6;list()}
+  all('[data-erase]').forEach(b=>b.onclick=async()=>{if(confirm('Remove this voice note for both of you?')){save(notes[b.dataset.erase].key,null);await chain;if(!gone)list()}})
+ }
+ list()
+ function stop(){
+  clearInterval(timer)
+  if(recorder?.state==='recording')recorder.stop()
+  stream?.getTracks().forEach(t=>t.stop())
+ }
+ function pause(){if(document.hidden)stop()}
+ document.addEventListener('visibilitychange',pause)
+ leaveRoom=()=>{gone=true;stop();document.removeEventListener('visibilitychange',pause)}
+ roomChange=k=>{if(k.startsWith('voice:'))list()}
+ btn.onclick=async()=>{
+  if(recorder?.state==='recording'){stop();return}
+  btn.disabled=true
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true})
+   if(gone||document.hidden)return stop()
+   const parts=[]
+   recorder=new MediaRecorder(stream,{audioBitsPerSecond:32000})
+   recorder.ondataavailable=e=>parts.push(e.data)
+   recorder.onstop=async()=>{
+    if(gone)return
+    const blob=new Blob(parts,{type:recorder.mimeType})
+    btn.textContent='Record again'
+    if(!blob.size||blob.size>580000)return info('Try a shorter voice note.')
+    const src=await asData(blob)
+    if(gone)return
+    preview.innerHTML='<audio controls src="'+esc(src)+'"></audio><button class=soft id=sendVoice>Send voice note</button>'
+    $('#sendVoice').onclick=async()=>{
+     const key='voice:'+crypto.randomUUID()+':'+me
+     if(save(key,{src,at:Date.now(),from:me})===false)return
+     $('#sendVoice').disabled=true
+     await chain
+     if(!gone&&state[key])voices()
+     else if(!gone&&$('#sendVoice'))$('#sendVoice').disabled=false
+    }
+   }
+   preview.replaceChildren();recorder.start();btn.textContent='Stop recording'
+   const start=Date.now()
+   timer=setInterval(()=>{const sec=Math.floor((Date.now()-start)/1000);$('#length').textContent=sec+' / 30 seconds';if(sec>=30)stop()},250)
+  }catch{stop();if(!gone)info('Allow microphone access and use Orbit 1.8 or newer.')}
+  finally{btn.disabled=false}
+ }
+}
+function unread(type){
+ const seen=Number(localStorage['orbitSeen'+me+type]||0)
+ for(const [k,row] of rows){
+  if(!k.endsWith(1-me)||row.rev<=seen||row.val===null)continue
+  if(type==='letters'&&(k.startsWith('letter:')||row.val?.morning))return true
+  if(type==='audio'&&k.startsWith('voice:'))return true
+  if(type==='need'&&k.startsWith('need')&&row.val?.until>Date.now())return true
+ }
+ return false
+}
+function inboxBadge(){
+ const fresh=['audio','letters','need'].some(unread)
+ $('#together').classList.toggle('fresh',fresh)
+ return fresh
+}
+function markRead(type){
+ let rev=0
+ for(const [key,r] of rows)if(key.endsWith(1-me)&&(type==='letters'?(key.startsWith('letter:')||r.val?.morning):key.startsWith(type==='audio'?'voice:':'need')))rev=Math.max(rev,r.rev)
+ localStorage['orbitSeen'+me+type]=rev
+ inboxBadge()
+}
+function inbox(){
+ sheet('Just for us',actionRow('touch','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>','Touch together','Meet on the same patch of sky')+actionRow('checkin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','What I need',unread('need')?'New check-in':'Share a quick check-in')+actionRow('mailbox','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>','Open when…',unread('letters')?'New letter for you':'Letters and morning surprises')+actionRow('voice','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>','Voice notes',unread('audio')?'New voice note':'Record and listen')+actionRow('nightMode','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>','Goodnight','Tonight and tomorrow morning'))
+ roomChange=k=>{if(/^(letter:|capsule:|need|voice:)/.test(k))inbox()}
+ for(const [id,fn] of Object.entries({touch:touchTogether,checkin:checkIn,mailbox:mail,voice:voices,nightMode:goodnight}))$('#'+id).onclick=fn
+}
+
+
+function rps(i=0){
+ const key='answer93'+photoDay()+'00'+i+'-',a=state[key+me],b=state[key+(1-me)],options=['✊ Rock','✋ Paper','✌ Scissors']
+ let outcome=a&&b?['Draw','You won','They won'][(a.pick-b.pick+3)%3]:''
+ sheet('Rock, paper, scissors','<small>Round '+(i+1)+' of 10 today</small>'+(a?'<div class=feature><strong>'+options[a.pick]+'</strong>'+(b?'vs '+options[b.pick]+'<strong>'+outcome+'</strong>':'Waiting for '+partner())+'</div>':options.map((t,i)=>'<button class=box data-rps='+i+'>'+t+'</button>').join(''))+'<div class=row><button class=soft id=beforeR>Previous</button><button class=soft id=afterR>Next</button></div>',games)
+ all('[data-rps]').forEach(b=>b.onclick=()=>{if(save(key+me,{pick:+b.dataset.rps})!==false)rps(i)})
+ $('#beforeR').onclick=()=>rps((i+9)%10);$('#afterR').onclick=()=>rps((i+1)%10)
+ roomChange=k=>{if(k.startsWith(key))rps(i)}
+}
+const datesForTwo=['Make the same snack and eat it on a call','Take a walk and trade three photos','Draw portraits of each other in two minutes','Play a song from your childhood','Pick a film from your wishlist','Choose an old photo and tell its story','Teach each other five words','Plan the first hour of your next visit','Trade a voice note about your favorite memory','Watch the moon together','Play three rounds of Know me?','Make a two-photo strip from today']
+function roulette(){
+ const d=state.datepick
+ sheet('Date roulette','<div id=roulette class=feature><span>✦</span><strong>'+esc(d?.text||'What shall we do tonight?')+'</strong><small>One shared pick on both phones</small></div><button class=primary id=spin>Spin for us</button><button id=scheduleDate class=soft>Our calendar</button>',games)
+ $('#scheduleDate').onclick=plans
+ $('#spin').onclick=()=>{
+  const pool=datesForTwo.filter(t=>t!==d?.text)
+  if(save('datepick',{at:Date.now(),text:pool[Math.floor(Math.random()*pool.length)]})!==false)roulette()
+ }
+ if(d&&Date.now()-d.at<4500&&canMove())$('#roulette span').animate([{transform:'rotate(0)'},{transform:'rotate(720deg)'}],{duration:900,easing:'ease-out'})
+ roomChange=k=>{if(k==='datepick')roulette()}
+}
+function inkPad(c,base,changed){
+ const g=c.getContext('2d'),lines=[]
+ let stroke
+ function paint(){
+  base(g)
+  for(const path of lines){
+   g.beginPath();g.lineWidth=5;g.lineCap=g.lineJoin='round';g.strokeStyle=path.color
+   path.points.forEach(([x,y])=>g.lineTo(x,y));g.stroke()
+  }
+ }
+ function point(e){
+  if(!stroke||!e.isPrimary)return
+  const r=c.getBoundingClientRect()
+  stroke.points.push([(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]);paint()
+ }
+ c.onpointerdown=e=>{if(!e.isPrimary)return;c.setPointerCapture(e.pointerId);stroke={color:$('#inkColor')?.value||'#97d8ff',points:[]};lines.push(stroke);point(e);point(e)}
+ c.onpointermove=point
+ c.onlostpointercapture=()=>{stroke=null;changed?.()}
+ $('#eraseLine').onclick=()=>{lines.pop();paint();changed?.()}
+ paint()
+ return {lines,paint}
+}
+function guessDraw(){
+ const other=1-me,theirs=state['art'+other],mine=state['art'+me]
+ const active=mine?.at>0&&(!theirs||mine.at>=theirs.at)?mine:theirs
+ const draw=active&&active===mine
+ const response=state['try'+(draw?other:me)],attempt=active&&response?.id===active.id?response.text:''
+ const answer=active&&sessionStorage.getItem('art-'+active.id)
+ sheet('Draw & guess',!active||active.at<Date.now()-3600000?'<p>Pick a secret word and draw it. Your partner can guess from their phone.</p><button class=primary id=startArt>Draw first</button>':
+ '<small>'+(draw?'Draw this · '+esc(answer||'Choose a new word'):partner()+' is drawing')+'</small>'+(draw?'<canvas class=ink id=artPad width=480 height=420></canvas><button id=eraseLine class=soft>Undo stroke</button>':'<img id=theirArt alt="Waiting for the first stroke" src="'+esc(active.img)+'"><input id=attempt maxlength=40 placeholder="Your guess"><button class=primary id=tryArt>Guess</button>')+'<strong id=lastTry></strong><button class=soft id=startArt>New round · I’ll draw</button>',games)
+ $('#startArt').onclick=()=>{
+  const id=crypto.randomUUID(),words=['penguin','sunrise','moon','airplane','pizza','bicycle','umbrella','rainbow','boat','candle','camera','teapot','mountain','guitar','star','castle','watermelon','turtle','butterfly','train','ocean','cat']
+  sessionStorage.setItem('art-'+id,words[Math.floor(Math.random()*words.length)])
+  if(save('art'+me,{id,at:Date.now(),img:''})!==false)guessDraw()
+ }
+ if(!$('#lastTry')){roomChange=k=>{if(k.startsWith('art'))guessDraw()};return}
+ function showGuess(t){
+  $('#lastTry').textContent=active.solved?'Correct ♥ '+active.solved:t?'Last guess · '+t:''
+  if(draw&&answer&&t.toLowerCase()===answer&&!active.solved){
+   save('art'+me,{...state['art'+me],solved:answer});guessDraw()
+  }
+ }
+ if(draw){
+  const pad=$('#artPad'),back=new Image()
+  let timer
+  const pen=inkPad(pad,g=>{g.fillStyle='#10142a';g.fillRect(0,0,480,420);if(back.naturalWidth)g.drawImage(back,0,0)},()=>{
+   clearTimeout(timer);timer=setTimeout(()=>{if(state['art'+me]?.id===active.id)save('art'+me,{...state['art'+me],img:pad.toDataURL('image/jpeg',.78)})},200)
+  })
+  if(active.img){back.onload=pen.paint;back.src=active.img}
+ }else $('#tryArt').onclick=()=>{
+  const text=$('#attempt').value.trim()
+  if(text&&save('try'+me,{text,id:active.id})!==false){showGuess(text);$('#attempt').value=''}
+ }
+ roomChange=k=>{
+  if(k==='art'+other){
+   const art=state[k]
+   if(art?.id!==active.id||art.solved!==active.solved)return guessDraw()
+   if($('#theirArt'))$('#theirArt').src=art.img
+  }
+  if(k==='try'+other&&state[k]?.id===active.id)showGuess(state[k].text)
+ }
+ showGuess(attempt)
+}
+function screens(){
+ sheet('Home screen',actionRow('photoCard','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','Photo postcard','Send a photo and caption')+actionRow('hand','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>','Handwritten note','Draw on a sticky note')+actionRow('widgetLook','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>','Widget style','Sky blue, blush or midnight')+'<small>Add the Orbit photo widget from your Android home screen. Only send things you’re comfortable showing on a lock screen.</small>')
+ $('#photoCard').onclick=postcard
+ $('#hand').onclick=()=>stationery(false)
+ $('#widgetLook').onclick=()=>window.orbitWidgets?window.orbitWidgets():info('Open this on Android with Orbit 1.8.')
+}
+function stationery(page){
+ sheet(page?'Scrapbook page':'Handwritten note',(page?'<label>Add a photo<input type=file accept="image/*" id=paperPhoto></label>':'')+'<canvas id=paper class=ink width=480 height=480></canvas><div class=row><select id=inkColor aria-label="Ink"><option value="#213253">Navy</option><option value="#953766">Berry</option><option value="#ffffff">White</option></select><button id=eraseLine class=soft>Undo</button></div><div class=row><select id=pageColor aria-label="Paper"><option value="#c5e7ff">Sky</option><option value="#fcd7df">Rose</option><option value="#ffe8bb">Honey</option></select><select id=sticker aria-label="Sticker"><option>♥</option><option>☀</option><option>✦</option><option>☾</option><option value="">None</option></select></div><input maxlength=65 id=caption placeholder="Caption (optional)"><button id=sendPaper class=primary>'+(page?'Save shared page':'Send to their widget')+'</button>',page?memories:screens)
+ const c=$('#paper')
+ let photo
+ const pen=inkPad(c,g=>{
+  g.fillStyle=$('#pageColor').value;g.fillRect(0,0,480,480)
+  if(photo)cover(g,photo,20,20,440,254)
+  g.fillStyle='#9a416b';g.font='42px sans-serif';g.fillText($('#sticker').value,411,432)
+ })
+ $('#pageColor').onchange=$('#sticker').onchange=pen.paint
+ if(page)$('#paperPhoto').onchange=async e=>{
+  try{photo=await createImageBitmap(e.target.files[0]);if(c.isConnected)pen.paint()}catch{info('Choose a different photo.')}
+ }
+ $('#sendPaper').onclick=()=>{
+  const text=$('#caption').value.trim(),img=c.toDataURL('image/jpeg',.86)
+  if(!photo&&!pen.lines.length&&!text)return info('Draw or add a few words first.')
+  if(page)return record(text,img)
+  if(save('postcard'+me,{text,img,at:Date.now()})!==false){dlg.close();msg('Note sent')}
+ }
+}
+function cover(g,image,x,y,w,h){
+ const iw=image.videoWidth||image.width,ih=image.videoHeight||image.height
+ const factor=Math.max(w/iw,h/ih),sw=w/factor,sh=h/factor
+ g.drawImage(image,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h)
+}
+function booth(){
+ const shots=[0,1].map(i=>state['daily'+photoDay()+'-'+i]?.img)
+ sheet('Photo booth','<p>Pair today’s two photos or choose others for a keepsake.</p><div class=pair>'+people.map((p,i)=>'<label>'+esc(p.name)+'<input type=file accept="image/*" data-shot='+i+'></label>').join('')+'</div><canvas id=strip width=520 height=740></canvas><input id=stripText maxlength=36 placeholder="Caption"><button class=primary id=saveStrip>Save photo strip</button>',memories)
+ const c=$('#strip'),g=c.getContext('2d')
+ async function paint(){
+  g.fillStyle='#ebf5ff';g.fillRect(0,0,520,740)
+  g.fillStyle='#1b2542';g.font='24px sans-serif';g.textAlign='center'
+  g.fillText($('#stripText').value||'Orbit   ♥   '+new Date().toLocaleDateString(),260,710,465)
+  for(let i=0;i<2;i++){
+   const y=20+i*328
+   if(shots[i]){const im=new Image();im.src=shots[i];await im.decode();cover(g,im,20,y,480,314)}
+   else g.fillText(people[i].name,260,y+150)
+  }
+ }
+ all('[data-shot]').forEach(el=>el.onchange=async()=>{try{shots[el.dataset.shot]=await shrink(el.files[0],800);await paint()}catch{info('Try a different photo.')}})
+ $('#stripText').oninput=paint
+ $('#saveStrip').onclick=async()=>{if(!shots.every(Boolean))return info('Choose both pictures.');await paint();record($('#stripText').value||'Photo booth',c.toDataURL('image/jpeg',.82))}
+ paint()
+}
+
+
+function shootingStar(){
+ if(!canMove()||document.hidden)return
+ const s=document.createElement('i')
+ s.className='pingStar'
+ s.style.top=4+Math.random()*17+'%'
+ document.body.append(s)
+ s.animate([{transform:'translateX(-10vw) rotate(21deg)',opacity:0},{opacity:1,offset:.32},{transform:'translate(98vw,41vw) rotate(21deg)',opacity:0}],1100).finished.then(()=>s.remove())
+}
+function season(){
+ const month=new Date().getMonth()
+ const pick=localStorage.orbitSeason||'Automatic'
+ document.body.dataset.season=pick==='Automatic'?['Frost','Bloom','Bloom','Bloom','Sunset','Sunset','Sunset','Sunset','Amber','Amber','Amber','Frost'][month]:pick
+}
+function looks(){
+ sheet('Sky colors','<small>Choose a seasonal glow on this phone. Automatic follows the month.</small><div class=tiles>'+['Automatic','Original','Frost','Bloom','Sunset','Amber'].map(t=>'<button data-look="'+t+'" class="'+((localStorage.orbitSeason||'Automatic')===t?'chosen':'')+'">'+t+'</button>').join('')+'</div><button id=widgetTheme class=soft>Widget style</button>',syncSettings)
+ all('[data-look]').forEach(b=>b.onclick=()=>{localStorage.orbitSeason=b.dataset.look;season();looks()})
+ $('#widgetTheme').onclick=()=>window.orbitWidgets?window.orbitWidgets():info('Requires Orbit 1.8 on Android.')
+}
+season()
+function memorySky(map=false){
+ const memoriesList=(state.moments||[]).slice().reverse()
+ const places=new Map()
+ for(const m of memoriesList){
+  const p=m.city||[...people,...defaults].find(c=>c.name===m.name)
+  if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))continue
+  const key=p.lat+','+p.lon
+  if(!places.has(key))places.set(key,{...p,entries:[]})
+  places.get(key).entries.push(m)
+ }
+ const nodes=map?[...places.values()]:memoriesList.map(m=>({entries:[m],name:m.name}))
+ sheet(map?'Memory map':'Our constellation','<div class=tiles><button id=switchSky>'+ (map?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> Stars':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Map')+'</button><button id=addSky><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add memory</button></div><div id=starMap class="'+(map?'earthMap':'')+'"><canvas width=800 height=500></canvas></div><small>'+(map?'Tap a city to see its memories. Older entries without a known city stay in Stars.':'Each star is one shared memory. Tap a star to revisit it.')+'</small><select id=whichStar aria-label="Choose a memory"></select><div id=starEntry></div>',memories)
+ $('#switchSky').onclick=()=>memorySky(!map);$('#addSky').onclick=addMoment
+ const c=$('#starMap canvas'),g=c.getContext('2d'),sel=$('#whichStar')
+ if(map&&tex){
+  const image=document.createElement('canvas');image.width=2048;image.height=1024
+  image.getContext('2d').putImageData(new ImageData(tex[0],2048,1024),0,0)
+  g.globalAlpha=.66;g.drawImage(image,0,0,800,500);g.globalAlpha=1
+ }
+ if(!nodes.length){sel.hidden=true;return}
+ function select(i){
+  sel.value=i
+  all('#starMap button').forEach((b,n)=>b.classList.toggle('selected',n===i))
+  $('#starEntry').innerHTML=nodes[i].entries.slice().reverse().map(m=>'<div class=box><small>'+esc(m.name)+' · '+new Date(m.date).toLocaleDateString()+'</small>'+(m.img?'<img loading=lazy alt="Memory" src="'+esc(m.img)+'">':'')+'<div class=memory>'+esc(m.note)+'</div></div>').join('')
+ }
+ g.strokeStyle='#a7cfff77';g.lineWidth=2;g.beginPath()
+ nodes.forEach((node,i)=>{
+  const x=map?(node.lon+180)/360:.08+.84*((i*.618+.43)%1)
+  const y=map?(90-node.lat)/180:.14+.72*((i*.373+.19)%1)
+  if(!map)g.lineTo(x*800,y*500)
+  const label=node.name+' · '+(map?node.entries.length:new Date(node.entries[0].date).toLocaleDateString())
+  const b=document.createElement('button');b.textContent=map?'●':'✦';b.title=label;b.setAttribute('aria-label',label)
+  b.style.left=x*100+'%';b.style.top=y*100+'%';b.onclick=()=>select(i)
+  c.after(b);sel.add(new Option(label,i))
+ })
+ g.stroke();sel.onchange=()=>select(+sel.value);select(nodes.length-1)
+ roomChange=k=>{if(k==='moments')memorySky(map)}
+}
+function waitMedia(el,event){
+ return new Promise((ok,bad)=>{
+  const done=e=>{clearTimeout(timeout);el.removeEventListener(event,done);el.removeEventListener('error',done);e?.type===event?ok():bad(Error('Video unavailable'))}
+  const timeout=setTimeout(done,9000)
+  el.addEventListener(event,done);el.addEventListener('error',done)
+ })
+}
+async function oneSecond(file){
+ const video=document.createElement('video'),url=URL.createObjectURL(file)
+ video.muted=true;video.playsInline=true;video.preload='auto'
+ try{
+  const ready=waitMedia(video,'loadeddata');video.src=url;await ready
+  if(!(video.duration>=.96))throw Error('Too short')
+  const strip=document.createElement('canvas');strip.width=1440;strip.height=576
+  const g=strip.getContext('2d')
+  for(let i=0;i<10;i++){
+   const seek=waitMedia(video,'seeked');video.currentTime=i*.1+.02;await seek
+   cover(g,video,i%5*288,i<5?0:288,288,288)
+  }
+  return strip.toDataURL('image/jpeg',.68)
+ }finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(url)}
+}
+function reel(){
+ const day=photoDay(),key='clip'+day+'-'+me
+ const keys=[...new Set([...rows.keys(),...Object.keys(state)])].filter(k=>/^clip\d+-[01]$/.test(k)&&state[k]!==null)
+ const month=k=>new Date(+k.slice(4,-2)*DAYMS).toISOString().slice(0,7)
+ const months=[...new Set([month(key),...keys.map(month)])].sort().reverse()
+ sheet('One second a day','<canvas id=film width=288 height=288></canvas><strong id=filmDate>Our monthly movie</strong><select aria-label="Month" id=filmMonth>'+months.map(m=>'<option>'+m+'</option>').join('')+'</select><button id=playFilm class=soft>Play this month</button><small>Choose a video at least a second long. Preview the first second without sound. One clip each per Kashmir day.</small><input id=pickFilm type=file accept="video/*"><button class=primary id=sendFilm disabled>Share today’s second</button>',memories)
+ const c=$('#film'),g=c.getContext('2d'),label=$('#filmDate'),send=$('#sendFilm'),pick=$('#pickFilm'),play=$('#playFilm')
+ let img,run=0
+ leaveRoom=()=>{run++}
+ async function show(src,id){
+  const im=new Image();im.src=src;await im.decode()
+  for(let i=0;i<10;i++){
+   if(id!==run||document.hidden)return
+   g.drawImage(im,i%5*288,i<5?0:288,288,288,0,0,288,288)
+   await new Promise(r=>setTimeout(r,100))
+  }
+ }
+ pick.onchange=async()=>{
+  if(!pick.files.length)return
+  const id=++run;send.disabled=true;play.disabled=true;label.textContent='Making your preview…'
+  try{
+   img=await oneSecond(pick.files[0])
+   if(run!==id)return
+   label.textContent='Preview · just on your phone';await show(img,id);send.disabled=false
+  }catch{label.textContent='Try a longer video or a different format.'}
+  finally{play.disabled=false}
+ }
+ send.onclick=()=>{
+  if(photoDay()!==day)return reel()
+  if(keys.includes(key)&&!confirm('Replace your clip for today?'))return
+  if(img&&save(key,{img,at:Date.now(),from:me})!==false){reel();info('Added to this month’s movie.')}
+ }
+ play.onclick=async()=>{
+  const list=keys.filter(k=>month(k)===$('#filmMonth').value).sort()
+  if(!list.length)return info('Add a clip to start your movie.')
+  const id=++run;send.disabled=true
+  try{
+   for(const k of list){
+    if(run!==id||document.hidden)return
+    const data=state[k]||rows.get(k)?.val||(await request('orbit?k=eq.'+k))[0]?.val
+    if(!data||run!==id)continue
+    label.textContent=who(data.from)+' · '+localTime(data.at,me,true)
+    await show(data.img,id)
+   }
+  }catch{if(id===run)info('Could not load this clip. Check your connection.')}
+ }
+ roomChange=k=>{if(k.startsWith('clip')&&!pick.files.length)reel()}
+}
 
 
 update();startSync()</script></html>

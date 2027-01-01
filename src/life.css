@@ -1,0 +1,30 @@
+body[data-season=Frost]{--glow:#70caff22}
+body[data-season=Bloom]{--glow:#ffa8dd25}
+body[data-season=Sunset]{--glow:#ac7cff2b}
+body[data-season=Amber]{--glow:#ffb27728}
+body:before{content:"";pointer-events:none;position:fixed;inset:0;background:radial-gradient(ellipse at top,var(--glow,transparent),transparent 64%)}
+.tiles button:last-child:nth-child(odd){grid-column:1/-1}
+#touchSky,#starMap,.nightSky{background:radial-gradient(1px 1px at 30% 25%,#ffffffe6,transparent) 0 0/51px 67px,radial-gradient(1px 1px at 60% 80%,#cbefff,transparent) 0 0/79px 45px,radial-gradient(ellipse at top,#222d53,#090b20 78%);border-radius:20px;overflow:hidden;position:relative}
+#touchSky{aspect-ratio:1;touch-action:none;user-select:none}
+#touchSky i{width:11%;aspect-ratio:1;position:absolute;background:#afe0ff;box-shadow:0 0 40px 10px #64bcff88;border-radius:50%;transform:translate(-50%,-50%)}
+#touchSky i+i{background:#ffb5dd;box-shadow:0 0 40px 10px #fa86c688}
+#touchSky.lit{box-shadow:inset 0 0 80px #fea0ff69}
+#touchHint,#filmDate{text-align:center;color:#b1deff}
+#starMap button{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;color:#99daff;text-shadow:0 0 8px #61b6fa;font-size:19px}
+#starMap button.selected{color:#ffabd5;text-shadow:0 0 10px #fb59bd;font-size:25px}
+#starMap canvas,.ink,#strip,#film,#theirArt{display:block;width:100%;border-radius:15px;touch-action:none}
+#strip,#film{max-width:292px;justify-self:center;background:#0a0c20}
+#film{aspect-ratio:1}
+.ink{background:#10142a}
+#content audio,#content input[type=file]{width:100%;max-width:100%}
+#content>*{min-width:0}
+#voiceList,#starEntry,#listenBack{display:grid;gap:12px}
+#voiceList .box,#starEntry .box,.paper{display:grid;gap:10px;overflow-wrap:anywhere}
+.tiles button.chosen{background:#93d5ff;color:#112746}
+#roulette span,.nightSky strong{display:inline-block;font-size:44px;color:#bbe2ff}
+.pingStar{position:fixed;width:23vw;left:0;height:2px;background:linear-gradient(90deg,transparent,#eefaff);filter:drop-shadow(0 0 4px #7fccff);pointer-events:none;z-index:4}
+#strip,#film{touch-action:auto}
+#just{border-color:#85caff47;background:linear-gradient(115deg,#65bdff19,#eea0ff0d)}
+#together.fresh{color:#ffc1dd}
+#together.fresh:after{content:"";width:6px;height:6px;background:#ff9dc8;border-radius:50%}
+

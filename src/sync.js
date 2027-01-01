@@ -59,7 +59,13 @@ async function pull(){
    versions.push(...page)
    if(page.length<500)break
   }
-  const changes=versions.filter(v=>v.rev!==(rows.get(v.k)?.rev||0))
+  const changes=versions.filter(v=>{
+   if(v.rev===rows.get(v.k)?.rev)return false
+   if(!v.k.startsWith('clip')&&!v.k.startsWith('voice:'))return true
+   rows.set(v.k,v);delete state[v.k];inboxBadge()
+   if(started&&dlg.open)roomChange?.(v.k)
+   return false
+  })
   if(changes.length){
    for(let i=0;i<changes.length;i+=40){
     const batch=await request('orbit?k=in.('+changes.slice(i,i+40).map(v=>encodeURIComponent(v.k)).join(',')+')')
@@ -130,7 +136,7 @@ async function connect(){
   offerLocation()
   client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
   channel=client.channel('orbit-'+room.val)
-  channel.on('broadcast',{event:'facing'},({payload})=>receiveFacing(payload)).on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
+  channel.on('broadcast',{event:'play'},({payload})=>onRelay(payload)).on('broadcast',{event:'facing'},({payload})=>receiveFacing(payload)).on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
     live=status==='SUBSCRIBED'
     indicator(live?'Live':'Syncing')
     visibility();if(live)pull()
@@ -139,8 +145,8 @@ async function connect(){
 }
 function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
- modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box>@Eye '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box>@Clock Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
- $('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
+ modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button class=box id=skyLooks>@Palette Sky &amp; widget colors</button><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box>@Eye '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box>@Clock Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
+ $('#skyLooks').onclick=looks;$('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
 }
 function startSync(){
  if(!access)return
