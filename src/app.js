@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),D=Math.PI/180,{sin,cos,sqrt,asin,atan2,acos,min,max}=Math
 const defaults=[{name:'Kashmir',lat:34.08,lon:74.8,tz:'Asia/Kolkata'},{name:'Tarlac',lat:15.48,lon:120.6,tz:'Asia/Manila'}]
 const world=$('#world'),earth=$('#earth'),line=$('#line').getContext('2d'),pins=all('.pin'),cards=all('.card'),dlg=$('dialog'),content=$('#content')
-let me=+sessionStorage.orbitSide||0, state=JSON.parse(localStorage.orbitData||'{}'),people,lat,lon,zoom=1,tex,drag,tid,anim,weather={},timer
+let me=+sessionStorage.orbitSide||0, state=access?{}:JSON.parse(localStorage.orbitData||'{}'),people,lat,lon,zoom=1,tex,drag,tid,anim,weather={},timer
 function msg(m){let t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tid);tid=setTimeout(()=>t.hidden=true,3500)}
 function modal(title,html){$('h2').textContent=title;content.innerHTML=html;dlg.showModal();dlg.scrollTop=0}
 $('#close').onclick=()=>dlg.close()
@@ -47,23 +47,35 @@ world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);drag=[e.clientX,e.c
 world.onpointermove=e=>{if(!drag)return;let f=2/world.clientWidth/zoom;lon=drag[2]-(e.clientX-drag[0])*f;lat=min(1.56,max(-1.56,drag[3]+(e.clientY-drag[1])*f));render(true)}
 world.onlostpointercapture=()=>{drag=null;render()}
 function ping(from){center();cancelAnimationFrame(anim);let start=performance.now()
-function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping reached '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
-const bus=new BroadcastChannel('orbit-local')
-function save(key,value){let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
-bus.onmessage=({data:{key,value}})=>{if(key==='ping')return ping(value);state[key]=value;update(key);if(dlg.open&&$('#new')&&key==='moments')memories();if(dlg.open&&$('#track')&&key.startsWith('song')&&!$('#track').value)music();if(dlg.open&&$('#idea')&&key==='wishes'&&!$('#idea').value)wishlist()}
-$('#ping').onclick=()=>{bus.postMessage({key:'ping',value:me});ping(me)}
+function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
+const bus=access?null:new BroadcastChannel('orbit-local')
+function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
+function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#new')&&key==='moments')memories();if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
+if(bus)bus.onmessage=e=>receive(e.data)
+$('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
 function update(k='loc'){if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
 function keyFor(p){return p.lat+','+p.lon}
 async function forecast(p){
 let key=keyFor(p);if(weather[key])return
 try{let res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,weather_code,is_day',{signal:AbortSignal.timeout(8500)}),{current:w}=await res.json(),n=w.weather_code
 weather[key]=[Math.round(w.temperature_2m)+'°C · '+(n===0?'Clear':n<4?'Cloudy':n<50?'Fog':n<68?'Rain':n<80?'Snow':n<85?'Showers':n<90?'Snow':'Storm'),n===0?w.is_day?'@Sun':'@Moon':n<50?'@Cloud':'@CloudRain'];cardsUI()}catch{weather[key]=null;cardsUI()}}
+const clocks=new Map()
+function tick(){
+ const now=new Date()
+ if(dlg.open&&$('#question')&&Number($('#question').dataset.day)!==Math.floor(Date.now()/86400000))question()
+ people.forEach((p,i)=>{
+  if(!clocks.has(p.tz))clocks.set(p.tz,new Intl.DateTimeFormat('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}))
+  const [time,period]=clocks.get(p.tz).format(now).split(/\s+/)
+  const el=cards[i].querySelector('.time')
+  if(el)el.innerHTML=time+' <small>'+period+'</small>'
+ })
+}
 function cardsUI(){people.forEach((p,i)=>{
 let [time,ap]=new Date().toLocaleTimeString('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',hour12:true}).split(' '),w=weather[keyFor(p)],mine=i===me,h=+new Date().toLocaleString('en-GB',{timeZone:p.tz,hour:'2-digit',hourCycle:'h23'}),night=h<6||h>=18
 cards[i].innerHTML='<div class="row between who"><div class=row><i class=dot></i>'+(mine?'You':i?'Her':'Him')+'</div>'+(night?'@MoonStar':'@Sun')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'@Cloud '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'@SmilePlus':'@Heart')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'
 cards[i].onclick=()=>profile(i)
-})}
-setInterval(cardsUI,15000);setInterval(()=>{weather={};people.forEach(forecast)},900000)
+});tick()}
+setInterval(tick,1000);setInterval(cardsUI,60000);setInterval(()=>{weather={};people.forEach(forecast)},900000)
 
 const moods=['😊 Happy','🥰 Loved','🤩 Excited','😌 Calm','😴 Sleepy','🥺 Missing you','😐 Okay','😔 Sad','😠 Mad','😰 Anxious','😫 Stressed','🤒 Sick']
 function selectedMood(i){
@@ -73,7 +85,7 @@ function selectedMood(i){
 function profile(i){
  const p=people[i],current=selectedMood(i)
  const picker='<strong>How are you feeling?</strong><div class="moods '+(i?'b':'a')+'">'+moods.map((m,n)=>'<button data-mood="'+n+'" aria-pressed="'+(current===m)+'"><span>'+m.split(' ')[0]+'</span>'+m.slice(m.indexOf(' ')+1)+'</button>').join('')+'</div>'+(current?'<button id="clearMood">Clear mood</button>':'')+'<button class=soft id=geo>@LocateFixed Location</button>'
- modal(p.name,'<p>'+esc(p.tz.replace('_',' '))+' · '+p.lat+'°, '+p.lon+'°</p>'+(i===me?picker:'<p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
+ modal(p.name,'<p data-profile='+i+'>'+esc(p.tz.replace('_',' '))+' · '+p.lat+'°, '+p.lon+'°</p>'+(i===me?picker:'<p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
  if(i===me){
   function choose(value){if(save('status'+i,value)!==false)dlg.close()}
   all('[data-mood]').forEach(b=>b.onclick=()=>choose(moods[b.dataset.mood]))
@@ -98,7 +110,8 @@ $('#confirm').onclick=()=>{save('loc'+i,{lat,lon,name:$('#label').value.trim()||
 }}
 $('#loc').onclick=locationUI
 $('#settings').onclick=$('#mode').onclick=()=>{
-modal('Orbit settings','<p>This preview saves both profiles in this browser. Open a second tab and choose the other profile to try pings and drawing together.</p><div class=row>'+defaults.map((p,i)=>'<button class="'+(me===i?'primary':'soft')+'" data-id='+i+'>'+p.name+'</button>').join('')+'</div><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><p>Location updates only when you confirm a reading. Reset your marker to remove the saved reading.</p>')
+if(access)return syncSettings()
+modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or Tarlac link to sync across devices. Preview data stays in this browser.</p><div class=row>'+defaults.map((p,i)=>'<button class="'+(me===i?'primary':'soft')+'" data-id='+i+'>'+p.name+'</button>').join('')+'</div><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><p>Location updates only when you confirm a reading. Reset your marker to remove the saved reading.</p>')
 all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me)}
 update()
 $('#together').onclick=()=>{modal('Together','<button id=q class=box>@MessageCircleHeart Daily question</button><button id=draw class=box>@PencilLine Draw together</button><button id=wish class=box>@ListChecks Our wishlist</button><button id=note class=box>@Camera Add a photo or note</button><button id=song class=box>@Music Now playing</button>')
@@ -106,7 +119,7 @@ $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
 function question(){
 let day=Math.floor(Date.now()/86400000),q=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?'][day%7],k='answer'+day+'-',a=state[k+me],b=state[k+(1-me)]
-modal('Daily question','<div id=question>'+q+'</div>'+(a?'<div class=box>You · '+esc(a)+'</div>'+(b?'<div class=box>'+esc(people[1-me].name)+' · '+esc(b)+'</div>':'<p>Your answer is in. Both answers appear once you’ve each replied.</p>'):'<textarea maxlength=450 placeholder="Your answer"></textarea><button class=primary id=reply>Save answer</button>')+'<small>New question at midnight UTC. Answers are hidden in this view only.</small>')
+modal('Daily question','<div id=question data-day='+day+'>'+q+'</div>'+(a?'<div class=box>You · '+esc(a)+'</div>'+(b?'<div class=box>'+esc(people[1-me].name)+' · '+esc(b)+'</div>':'<p>Your answer is in. Both answers appear once you’ve each replied.</p>'):'<textarea maxlength=450 placeholder="Your answer"></textarea><button class=primary id=reply>Save answer</button>')+'<small>New question at midnight UTC. '+(access?'Both answers unlock after you reply.':'Preview answers are hidden in this view only.')+'</small>')
 if(!a)$('#reply').onclick=()=>{let v=$('textarea').value.trim();if(v)save(k+me,v)}
 }
 function wishlist(){let w=state.wishes||[]
@@ -128,3 +141,7 @@ function memories(){let items=state.moments||[]
 modal('Memories','<button id=new class=primary>@Plus Add a memory</button>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'>@Trash2</button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
 $('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
 $('#mem').onclick=memories
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})
+
+startSync()

@@ -21,6 +21,11 @@ dialog{color:white;border-radius:26px;background:#141528;width:min(92vw,470px);p
 .moods button:hover,.moods [aria-pressed=true]{border-color:var(--c);background:#373653;color:var(--c)}
 #clearMood{color:#c9c6de;font-size:13px;padding:6px}
 @media(max-width:380px){.moods button{font-size:11px}dialog{padding:18px}}
+
+.time{font-variant-numeric:tabular-nums;font-size:clamp(24px,2.05vw,34px);letter-spacing:-.7px;white-space:nowrap}
+@media(max-width:740px){.time{font-size:clamp(17px,5.4vw,24px)}}
+#mode[data-live=yes]{color:#8deacd}#mode[data-live=no]{color:#ffda9f}
+@media(max-width:740px){#mode[data-live]{font-size:10px;display:flex;flex-direction:column;max-width:82px;left:1%;bottom:2%;gap:3px}#mode[data-live=no]{font-size:9px}}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>

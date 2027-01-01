@@ -1,15 +1,13 @@
 # Orbit
 
-A rotating Earth connects Kashmir and Tarlac. Tap your card to pick a mood or send a ping across the globe.
+[Open the local preview](https://waximhq-spec.github.io/orbit/)
 
-[Open Orbit](https://waximhq-spec.github.io/orbit/)
+Open your personal invitation on a trusted device to join the shared space. The link grants ongoing access to one profile. Keep it private. The browser remembers the link after removing it from the address bar. Disconnect in Settings to remove it from that browser. Disconnecting does not revoke the link.
 
-## Local preview
+The two clocks tick every second. Supabase Realtime signals changes and the app fetches the latest authorized rows, with automatic catch-up after reconnecting. Drawing syncs on stroke completion. Pings run while the app is open. A green Live label indicates a server connection, not the other person's presence.
 
-Open two tabs in one browser and choose different profiles in Settings. These profiles simulate two people. Data stays in browser storage and is accessible to anyone using that browser profile. There is no account authentication or cross-device sync. Clearing site data removes saved moments.
-
-Weather requests send marker coordinates to [Open-Meteo](https://open-meteo.com/). Device location is optional and rounded to 0.1 degrees before confirmation. Reset the marker in location settings to return to the default.
+Shared entries are saved in Supabase. Local preview data stays in the browser and is never automatically uploaded. Weather requests send marker coordinates to [Open-Meteo](https://open-meteo.com/) every 15 minutes. Device location is optional and rounded to 0.1 degrees before confirmation.
 
 ## Development
 
-Run npm ci and npm run build with Node.js installed. Edit files in src and commit the generated docs/index.html for GitHub Pages. The static page includes Manrope, Lucide icons and Earth textures from the Three.js examples. Credits and font and icon licenses are embedded in the page.
+Run npm ci and npm run build with Node.js installed. Edit files in src and commit the generated docs/index.html for GitHub Pages. The static page includes Manrope, Lucide icons, Supabase Realtime and Earth textures from the Three.js examples. Never commit invitation links or server keys. The Supabase publishable key in the browser is intentionally public. Database policies check separate profile credentials.

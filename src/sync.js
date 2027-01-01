@@ -1,0 +1,144 @@
+const endpoint='https://zpddzvezkjljmhnavkjg.supabase.co', apiKey='sb_publishable_8EJnDxWg2MQDOO1dBLblSA_p82e3kFl'
+const invitation=location.hash.match(/^#join=([0-9a-f]{64})$/)?.[1]
+if(invitation)history.replaceState(null,'',location.pathname+location.search)
+const access=invitation||localStorage.getItem('orbit-pair-v1')
+let ready=false,live=false,channel,client,loading=false,again=false,started=false
+const rows=new Map(), groups={moments:'moment:',lines:'line:',wishes:'wish:'}
+let previous={},chain=Promise.resolve(),pending=0
+function indicator(label){
+ const b=$('#mode')
+ b.querySelector('span').textContent=label;b.title=label;b.setAttribute('aria-label',label)
+ b.dataset.live=label==='Live'?'yes':'no'
+}
+async function request(path,body){
+ const response=await fetch(endpoint+'/rest/v1/'+path,{
+  method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(13000),
+  headers:{apikey:apiKey,'x-orbit':access,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},
+  body:JSON.stringify(body)
+ })
+ if(!response.ok)throw Error('Sync error '+response.status)
+ return response.json()
+}
+function refreshList(key){
+ const prefix=groups[key]
+ const entries=[...rows.values()].filter(row=>row.k.startsWith(prefix)&&row.val!==null)
+ entries.sort((a,b)=>key==='lines'?a.rev-b.rev:b.val.order-a.val.order)
+ const values=entries.map(row=>{
+  const item=Array.isArray(row.val.item)?row.val.item.slice():{...row.val.item}
+  Object.defineProperty(item,'_key',{value:row.k})
+  return item
+ })
+ previous[key]=values.slice()
+ receive({key,value:values})
+}
+function merge(batch,initial=false){
+ const dirty=new Set()
+ for(const row of batch){
+  if((rows.get(row.k)?.rev||0)>=row.rev)continue
+  rows.set(row.k,row)
+  if(row.k==='room')continue
+  if(row.k.startsWith('ping')){
+   if(!initial&&row.k!=='ping'+me&&Date.now()-row.val<20000)ping(1-me)
+   continue
+  }
+  const group=Object.keys(groups).find(key=>row.k.startsWith(groups[key]))
+  if(group)dirty.add(group)
+  else receive({key:row.k,value:row.val})
+ }
+ dirty.forEach(refreshList)
+}
+async function pull(){
+ if(!ready)return
+ if(loading||pending){again=true;return}
+ loading=true
+ try{
+  const versions=[]
+  for(;;){
+   const page=await request('orbit?select=k,rev&order=k&limit=500&offset='+versions.length)
+   versions.push(...page)
+   if(page.length<500)break
+  }
+  const changes=versions.filter(v=>v.rev!==(rows.get(v.k)?.rev||0))
+  if(changes.length){
+   for(let i=0;i<changes.length;i+=40){
+    const batch=await request('orbit?k=in.('+changes.slice(i,i+40).map(v=>encodeURIComponent(v.k)).join(',')+')')
+    if(pending){again=true;break}
+    merge(batch,!started)
+   }
+  }
+  started=true
+  indicator(live?'Live':'Syncing')
+ }catch{indicator('Reconnecting')}
+ finally{loading=false;if(again&&!pending){again=false;pull()}}
+}
+function publish(key,value){
+ if(!ready||!navigator.onLine){msg('Reconnect to Orbit to save changes.');return false}
+ let writes=[]
+ if(groups[key]){
+  const before=previous[key]||[],prefix=groups[key]
+  for(const old of before)if(!value.includes(old)&&old._key)writes.push({k:old._key,val:null})
+  for(const item of value){
+   if(!item._key)Object.defineProperty(item,'_key',{value:prefix+crypto.randomUUID()})
+   const known=rows.get(item._key)?.val
+   const payload={item,order:known?.order||Date.now()}
+   if(!known||key==='wishes'&&known.item.done!==item.done)writes.push({k:item._key,val:payload})
+  }
+  previous[key]=value.slice()
+ }else writes=[{k:key,val:value}]
+ if(!writes.length)return
+ if(key!=='ping'+me){state[key]=value;update(key)}
+ pending++
+ chain=chain.then(async()=>{
+  try{
+   const saved=await request('orbit',writes)
+   for(const row of saved)rows.set(row.k,structuredClone(row))
+   channel?.send({type:'broadcast',event:'changed',payload:{}})
+   if(key.startsWith('answer'))again=true
+  }catch{
+   if(groups[key])refreshList(key)
+   else if(!key.startsWith('ping'))receive({key,value:rows.get(key)?.val??null})
+   const warning='Could not sync. Check your connection and try again.'
+   if(dlg.open)content.append(warning);else msg(warning)
+   indicator('Retry sync')
+  }finally{pending--;if(!pending){again=false;pull()}}
+ })
+}
+async function connect(){
+ indicator('Connecting')
+ try{
+  const [profile]=await request('orbit_profile')
+  if(![0,1].includes(profile?.person)){
+   indicator('Invalid link')
+   modal('Link unavailable','<p>Open your original private Orbit link.</p><button class=soft id=unlink>Return to preview</button>')
+   $('#unlink').onclick=unlink;return
+  }
+  me=profile.person
+  localStorage.setItem('orbit-pair-v1',access)
+  cardsUI()
+  const [room]=await request('orbit?k=eq.room')
+  if(!room)throw Error()
+  ready=true
+  await pull()
+  client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
+  channel=client.channel('orbit-'+room.val)
+  channel.on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
+    live=status==='SUBSCRIBED'
+    indicator(live?'Live':'Syncing')
+    if(live)pull()
+  })
+ }catch{indicator('Reconnecting');setTimeout(connect,6000)}
+}
+function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
+function syncSettings(){
+ modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><button id=unlink class=soft>Disconnect this browser</button>')
+ $('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);$('#unlink').onclick=unlink
+}
+function startSync(){
+ if(!access)return
+ connect()
+ setInterval(()=>{if(!document.hidden)pull()},15000)
+ addEventListener('offline',()=>indicator('Offline'))
+ addEventListener('online',pull)
+ addEventListener('pageshow',pull)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})
+}
