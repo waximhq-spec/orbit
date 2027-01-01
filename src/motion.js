@@ -21,7 +21,7 @@ function holdGlobe(ms){
 function driftFrame(now){
  if(!tex||!moving||reducedMotion.matches||document.hidden||dlg.open||zoom>1||points.size)return
  if(now<resumeAfter){resumeDrift();return}
- const gap=gpuDraw?50:215
+ const gap=gpuDraw?(lite?62:42):(lite?96:90)
  if(lastDraw&&now-lastDraw<gap-2){motionTimer=setTimeout(()=>{motionRequest=requestAnimationFrame(driftFrame)},gap-(now-lastDraw));return}
  const step=lastDraw?Math.min(300,now-lastDraw)/1000:0
  animateSky(step);phase+=step*Math.PI/30
@@ -44,6 +44,17 @@ function motionOption(){
   stopDrift();label();syncSky();render()
  }
  label();$('#edit').after(button)
+ let quality=$('#quality')
+ if(!quality){
+  quality=document.createElement('button');quality.id='quality';quality.className='box'
+  quality.innerHTML='@Gauge <span>Lite mode<small>'+(lite?'On · reduced effects and memory use':'Off · use less memory and reduce effects')+'</small></span>'
+  quality.setAttribute('aria-pressed',String(lite))
+  quality.onclick=async()=>{
+   localStorage.orbitQuality=lite?'standard':'lite'
+   await chain;location.reload()
+  }
+  button.after(quality)
+ }
 }
 dlg.addEventListener('close',()=>resumeDrift(300))
 document.addEventListener('visibilitychange',()=>resumeDrift(200))
@@ -51,7 +62,7 @@ reducedMotion.addEventListener('change',()=>{resumeDrift();if($('#motion')){$('#
 function globeGPU(){
  const canvas=document.createElement('canvas')
  const gl=canvas.getContext('webgl',{alpha:false,depth:false,antialias:false,powerPreference:'low-power'})
- if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<2048)return null
+ if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<texWidth)return null
  const program=gl.createProgram()
  function shader(type,source){
   const sh=gl.createShader(type)
@@ -95,7 +106,7 @@ function globeGPU(){
  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0)
  ;['dayMap','nightMap','cloudMap'].forEach((name,i)=>{
   gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,2048,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(tex[i].buffer))
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,texWidth,texHeight,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(tex[i].buffer))
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
   gl.uniform1i(gl.getUniformLocation(program,name),i)
@@ -106,7 +117,7 @@ function globeGPU(){
  canvas.addEventListener('webglcontextlost',()=>{gpuDraw=null;canvas.remove();earth.hidden=false;render();resumeDrift()})
  earth.after(canvas);earth.hidden=true
  return light=>{
-  const size=Math.min(1000,Math.ceil(world.clientWidth*Math.min(2,devicePixelRatio||1)*1.1))
+  const size=Math.min(lite?460:850,Math.ceil(world.clientWidth*Math.min(lite?1.35:2,devicePixelRatio||1)))
   if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
   gl.uniform1f(wind,(skySeconds/540)%1);gl.uniform4f(view,cos(lat),sin(lat),lon,lens())
   gl.uniform3fv(sun,light)

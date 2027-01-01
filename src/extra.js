@@ -19,10 +19,14 @@ function localTime(ms,i,day=false){
 function bothTimes(ms){return people.map((p,i)=>esc(p.name)+' · '+localTime(ms,i,true)).join('<br>')}
 function countdown(t){const m=Math.max(0,Math.ceil((t-Date.now())/60000));return Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h '+m%60+'m'}
 function items(prefix){return Object.keys(state).filter(k=>k.startsWith(prefix)&&state[k]).map(k=>({...state[k],key:k})).sort((a,b)=>b.at-a.at)}
+let sunMinute=-1,lightPoint
 function solar(now=new Date()){
+ const minute=Math.floor(+now/60000)
+ if(minute===sunMinute)return project(lightPoint)
+ sunMinute=minute
  const alt=(la,lo)=>Math.sin(SunCalc.getPosition(now,la,lo).altitude)
  const x=alt(0,90),y=alt(90,0),z=alt(0,0)
- return project({lat:Math.asin(y)/D,lon:Math.atan2(x,z)/D})
+ lightPoint={lat:Math.asin(y)/D,lon:Math.atan2(x,z)/D};return project(lightPoint)
 }
 function festival(){
  if(!state.anniversary)return false
@@ -105,19 +109,19 @@ function promptTime(day){return day*DAYMS+((day*7919+73)%600)*60000+16200000}
 function photoPair(day){
  return '<div class=pair>'+people.map((p,i)=>{
  const shot=state['daily'+day+'-'+i]
- return `<div>${shot?'<img alt="Daily photo" src="'+esc(shot.img)+'">':'<div class=blank>@Camera</div>'}<small>${esc(p.name)}${shot?' · '+localTime(shot.at,i):''}</small></div>`
+ return `<div>${shot?'<img decoding=async loading=lazy alt="Daily photo" src="'+esc(shot.img)+'">':'<div class=blank>@Camera</div>'}<small>${esc(p.name)}${shot?' · '+localTime(shot.at,i):''}</small></div>`
  }).join('')+'</div>'
 }
 function daily(back=together){
  const d=photoDay(),time=promptTime(d)
- sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail','Today’s sky','A meal I’d share','The color of my day','A familiar street','Somewhere peaceful','A shadow','My favorite mug','A little bit of green','What I’m wearing','A view from a window','A sign of the season','Something that reminds me of you','One thing I made','A place I love','My favorite light','Something round','Where I’m sitting','My evening','A tiny victory','Something surprising','How my morning started','My current read','A local treat','An everyday ritual'][d%31]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Take or choose today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
+ sheet('Two worlds',`<div class=feature><span>Today’s photo challenge</span><strong>${['Something blue','Your view right now','A small comfort','Something that made you smile','Light and shadows','Your favorite corner','A tiny detail','Today’s sky','A meal I’d share','The color of my day','A familiar street','Somewhere peaceful','A shadow','My favorite mug','A little bit of green','What I’m wearing','A view from a window','A sign of the season','Something that reminds me of you','One thing I made','A place I love','My favorite light','Something round','Where I’m sitting','My evening','A tiny victory','Something surprising','How my morning started','My current read','A local treat','An everyday ritual'][d%31]}</strong><small>${bothTimes(time)}</small></div><div id=pairToday>${photoPair(d)}</div><label class=soft>Today’s photo<input type=file id=dailyFile accept="image/*"></label><button class=primary id=sharePhoto>Share my photo</button><small>One picture per person each day. Sharing again replaces yours. Resets at midnight in Kashmir.</small>`,back)
  $('#sharePhoto').onclick=async()=>{
   const f=$('#dailyFile').files[0];if(!f)return info('Choose a picture first.')
   try{const img=await shrink(f,640);if(dlg.open&&$('#sharePhoto')&&save('daily'+d+'-'+me,{img,at:Date.now()})!==false)daily(back)}catch{info('Try another image.')}
  }
 }
 function postcard(){
- sheet('Send to their screen','<p>A short note for their lock screen and an optional photo for their Orbit widget. Share only what you want visible on their device.</p><textarea id=pcText maxlength=120 placeholder="A note for your person"></textarea><input type=file id=pcFile accept="image/*"><button class=primary id=pcSend>Send to '+partner()+'</button><div id=lastCard></div>')
+ sheet('Send to their screen','<p>A short note for their lock screen and an optional photo for their Orbit widget. Share only what you want visible on their device.</p><textarea id=pcText maxlength=120 placeholder="A note for your person"></textarea><input type=file id=pcFile accept="image/*"><button class=primary id=pcSend>Send to '+partner()+'</button><div id=lastCard></div>',screens)
  function received(){const a=state['postcard'+(1-me)];if(a)$('#lastCard').innerHTML='<small>Latest from '+partner()+'</small><p>'+esc(a.text)+'</p>'+(a.img?'<img src="'+esc(a.img)+'" alt="Postcard">':'')}
  received()
  $('#pcSend').onclick=async()=>{
@@ -136,10 +140,6 @@ function plans(){
   if(save('plan:'+crypto.randomUUID(),{name,kind,at})!==false)plans()
  }
  all('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('Remove this event for both of you?')){save(events[b.dataset.remove].key,null);plans()}})
-}
-function games(){
- modal('Games',actionRow('tic','@Grid3X3','Tic-tac-toe','Take turns on the same board')+actionRow('rather','@Shuffle','Would you rather?','Compare your picks')+actionRow('know','@Heart','How well do you know me?','Guess each other’s favorites')+actionRow('rps','@Hand','Rock, paper, scissors','Play ten rounds a day')+actionRow('guess','@Pencil','Draw & guess','One draws, one guesses')+actionRow('dateWheel','@Sparkles','Date roulette','Pick an activity together')+actionRow('challenge','@Camera','Daily challenge','Trade photos from your day'))
- $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#rps').onclick=()=>rps();$('#guess').onclick=guessDraw;$('#dateWheel').onclick=roulette;$('#challenge').onclick=()=>daily(games)
 }
 function board(){
  const moves=state.board?.moves||[],squares=Array(9).fill('')
@@ -253,6 +253,6 @@ function dailyTick(){
   if(festival()&&tex&&canMove()){holdGlobe(1500);lon-=.72;let turn=0;const end=lon+.72;function rotate(){if(turn>=22){lon=end;render();return}lon=end-.72*(1-++turn/22)**2;render(true);flight=requestAnimationFrame(rotate)}flight=requestAnimationFrame(rotate)}
  }
 }
-setInterval(()=>{if(!document.hidden){render();dailyTick()}},60000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();dailyTick()}})
+setInterval(()=>{if(!document.hidden){if(!dlg.open)render();dailyTick()}},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!dlg.open)render();dailyTick()}})
 

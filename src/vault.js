@@ -40,6 +40,7 @@ function makeSurprise(){
  const type=$('#giftType'),file=$('#giftFile'),btn=$('#sealGift')
  type.onchange=()=>{
   file.innerHTML=type.selectedIndex===2?'<input type=file accept="image/*">':type.selectedIndex===3?'<small>Short video · up to 4 MB</small><input type=file accept="video/*">':type.selectedIndex===4?'<input type=url placeholder="https://… playlist link"><small>Paste a playlist link. Your partner can copy it into their music app.</small>':''
+  photoControls(file)
  }
  btn.onclick=async()=>{
   const i=type.selectedIndex,text=$('#giftText').value.trim(),input=file.querySelector('input')

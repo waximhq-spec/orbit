@@ -37,7 +37,7 @@ function scatter(){
  all('.spark').forEach(n=>n.remove())
  let seed=48231
  const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
- const count=min(86,Math.ceil(main.clientWidth*main.clientHeight/12500))
+ const count=lite?0:min(48,Math.ceil(main.clientWidth*main.clientHeight/16000))
  for(let i=0;i<count;i++){
   const s=document.createElement('i'),size=1+1.4*rnd()
   s.className='spark';s.setAttribute('aria-hidden','true')
@@ -51,10 +51,13 @@ function sublunar(date){
  const eq=Astro.EquatorFromVector(v)
  return {lat:eq.dec,lon:((eq.ra-Astro.SiderealTime(date))*15+540)%360-180,km:eq.dist*149597870.7}
 }
-let moonSecond=-1,moonPoint
+let moonSecond=-1,moonPoint,previousPose=''
 function positionMoon(){
  if(!lunarMap||!Number.isFinite(lat)||!Number.isFinite(lon)||zoom>1.01){lunar.hidden=true;return}
  const second=Math.floor(Date.now()/1000)
+ const pose=[second,baseLat,baseLon,world.clientWidth,world.offsetTop].join('/')
+ if(!points.size&&!lunar.hidden&&pose===previousPose)return
+ previousPose=points.size?'':pose
  if(moonSecond!==second){moonSecond=second;moonPoint=sublunar(new Date())}
  // Anchor to the chosen camera center. Idle Earth sway shouldn't move the Moon.
  const a=moonPoint.lat*D,b=moonPoint.lon*D-(points.size?lon:baseLon),tilt=points.size?lat:baseLat

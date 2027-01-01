@@ -7,33 +7,40 @@ let parentSheet=null
 function modal(title,html){
  leaveSheet()
  const nested=['Draw together','Daily question','Our wishlist','Now playing','New memory'].includes(title)
- if(nested&&['Together','Memories'].includes($('h2').textContent))parentSheet=$('h2').textContent
+ if(nested&&['Together','Memories','Listen & watch'].includes($('h2').textContent))parentSheet=$('h2').textContent
  dlg.classList.toggle('nested',nested&&!!parentSheet)
- $('#back').onclick=()=>parentSheet==='Together'?together():memories()
-$('h2').textContent=title;content.innerHTML=html;dlg.showModal();dlg.scrollTop=0}
+ $('#back').onclick=()=>parentSheet==='Together'?together():parentSheet==='Listen & watch'?mediaHub():memories()
+$('h2').textContent=title;content.innerHTML=html;photoControls(content);if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 $('#close').onclick=()=>dlg.close()
 dlg.addEventListener('close',()=>{parentSheet=null})
+const autoLite=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4
+const lite=localStorage.orbitQuality==='lite'||(!localStorage.orbitQuality&&autoLite)
+document.documentElement.classList.toggle('lite',lite)
+const texWidth=lite?1024:2048,texHeight=texWidth/2,texScale=texWidth/(2*Math.PI)
+const cityLight=Float32Array.from({length:256},(_,i)=>(i/255)**.74)
+let spherePixels
 function stars(){
-let c=$('#stars'),x=c.getContext('2d'),w=c.width=c.offsetParent.clientWidth*1.5,h=c.height=c.offsetParent.clientHeight*1.5
+let c=$('#stars'),x=c.getContext('2d'),w=c.width=c.offsetParent.clientWidth*(lite?1:1.5),h=c.height=c.offsetParent.clientHeight*(lite?1:1.5)
 let seed=498;function r(){seed=seed*16807%2147483647;return seed/2147483647}
 for(let i=0;i<w*h/700;i++){let a=r()*w,b=i%2?r()*h:h*(.83-.65*a/w+(r()+r()+r()-1.5)*.36),s=r()**5*1.95+.48
 x.fillStyle=i%3?'#dedaff':'#97bfff';x.globalAlpha=r()*.72+.1;x.beginPath();x.arc(a,b,s,0,7);x.fill()
 if(s>2.25&&i%4==0){let g=x.createRadialGradient(a,b,0,a,b,16);g.addColorStop(0,'#c9dbff');g.addColorStop(1,'#8273ff00');x.fillStyle=g;x.fillRect(a-16,b-16,32,32);x.fillRect(a-9,b-.6,18,1.2);x.fillRect(a-.6,b-9,1.2,18)}
 }}
-onresize=()=>{stars();if(tex)render()};stars()
-async function load(src){let i=new Image;i.src=src;await i.decode();let c=document.createElement('canvas');c.width=2048;c.height=1024;let x=c.getContext('2d');x.drawImage(i,0,0,2048,1024);return x.getImageData(0,0,2048,1024).data}
+let resizeDelay;onresize=()=>{clearTimeout(resizeDelay);resizeDelay=setTimeout(()=>{stars();if(tex&&!dlg.open)render()},150)};stars()
+async function load(src){let i=new Image;i.src=src;await i.decode();let c=document.createElement('canvas');c.width=texWidth;c.height=texHeight;let x=c.getContext('2d');x.drawImage(i,0,0,texWidth,texHeight);const data=x.getImageData(0,0,texWidth,texHeight).data;c.width=c.height=1;return data}
 Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;try{gpuDraw=globeGPU()}catch{}render();holdGlobe(250)})
 function render(fast=false){
 if(!tex)return
-positionMoon();const scaleView=lens(),wind=Math.floor(skySeconds*2048/540)
+positionMoon();const scaleView=lens(),wind=Math.floor(skySeconds*texWidth/540)
 const sun=solar();if(gpuDraw){gpuDraw(sun);route();return}
-let n=fast?360:min(1050,Math.ceil(world.clientWidth*2)),ctx=earth.getContext('2d');earth.width=earth.height=n
-let im=ctx.createImageData(n,n),data=im.data,[day,night,cloud]=tex,c=cos(lat),s=sin(lat)
+let n=fast?(lite?164:232):min(lite?360:610,Math.ceil(world.clientWidth*(lite?1.2:1.65))),ctx=earth.getContext('2d')
+if(spherePixels?.width!==n){earth.width=earth.height=n;spherePixels=ctx.createImageData(n,n)}
+const im=spherePixels,data=im.data,[day,night,cloud]=tex,c=cos(lat),s=sin(lat)
 for(let j=0;j<n;j++){let y=(1-(2*j+1)/n)/scaleView
 for(let i=0;i<n;i++){
 let x=((2*i+1)/n-1)/scaleView,z=1-x*x-y*y;if(z<0)continue;z=sqrt(z)
-let u=(1024+(lon+atan2(x,z*c-y*s))*325.949)|0,v=(512-asin(min(1,max(-1,y*c+z*s)))*325.949)|0,k=(min(1023,v)*2048+(u&2047))*4,o=(j*n+i)*4
-const incidence=x*sun[0]+y*sun[1]+z*sun[2],daylight=min(1,max(0,(incidence+.09)/.19));let light=.075+daylight*(.19+.58*max(0,incidence)),rim=(1-z)**3,air=(1-z)**10,city=(night[k]/255)**.74*(1.23-daylight*1.19),ck=(min(1023,v)*2048+((u-wind)&2047))*4,cl=(cloud[ck]*cloud[ck+3]/255)*(.14+light*.54)
+let u=(texHeight+(lon+atan2(x,z*c-y*s))*texScale)|0,v=(texHeight/2-asin(min(1,max(-1,y*c+z*s)))*texScale)|0,row=min(texHeight-1,v)*texWidth,k=(row+(u&(texWidth-1)))*4,o=(j*n+i)*4
+const incidence=x*sun[0]+y*sun[1]+z*sun[2],daylight=min(1,max(0,(incidence+.09)/.19));let light=.075+daylight*(.19+.58*max(0,incidence)),r=1-z,rim=r*r*r,air=rim*rim*rim*r,city=cityLight[night[k]]*(1.23-daylight*1.19),ck=(row+((u-wind)&(texWidth-1)))*4,cl=(cloud[ck]*cloud[ck+3]/255)*(.14+light*.54)
 data[o]=day[k]*light*.81+city*339+rim*66+air*65+cl+4
 data[o+1]=day[k+1]*light*.98+city*208+rim*116+air*77+cl*1.12+9
 data[o+2]=day[k+2]*(light+.2)+city*95+rim*221+air*75+cl*1.44+24+light*30
@@ -49,9 +56,9 @@ const scaleView=lens(),pulse=canMove() ? .5-.5*cos(skySeconds*2*Math.PI/5.5) : .
 let [a,b]=people.map(project),angle=acos(max(-1,min(1,a.reduce((s,x,i)=>s+x*b[i],0))))
 const distance=Math.round(6371*angle).toLocaleString('en-US')+' km apart';if($('#km').textContent!==distance)$('#km').textContent=distance
 ;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*scaleView*50+'%';p.style.top=50-y*scaleView*50+'%';p.style.display=z>0&&Math.hypot(x,y)*scaleView<.995?'':'none';if(p.firstChild.textContent!==people[i].name)p.firstChild.textContent=people[i].name})
-let g=line;const resolution=min(1500,Math.ceil(world.clientWidth*1.5*min(2,devicePixelRatio||1)));if(g.canvas.width!==resolution){g.canvas.width=g.canvas.height=resolution;g.setTransform(resolution/1500,0,0,resolution/1500,0,0)}g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
+let g=line;const resolution=min(lite?540:1100,Math.ceil(world.clientWidth*min(lite?1.35:2,devicePixelRatio||1)));if(g.canvas.width!==resolution){g.canvas.width=g.canvas.height=resolution;g.setTransform(resolution/1500,0,0,resolution/1500,0,0)}g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
 function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*scaleView*(a[0]*(1-t)+b[0]*t),750-500*scaleView*(a[1]*(1-t)+b[1]*t+h)]}
-if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=(festival()||party>=0)?"#ffd681":"#cf90ff";if(festival()||party>=0)g.strokeStyle="#ffda84";g.shadowBlur=(partnerHere?22:10)+12*pulse+14*boost;g.lineWidth=(partnerHere?7:4)+2*pulse+3*boost;g.globalAlpha=.75+.25*pulse;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke();g.globalAlpha=1
+if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=(festival()||party>=0)?"#ffd681":"#cf90ff";if(festival()||party>=0)g.strokeStyle="#ffda84";g.shadowBlur=lite?6:(partnerHere?22:10)+12*pulse+14*boost;g.lineWidth=(partnerHere?7:4)+2*pulse+3*boost;g.globalAlpha=.75+.25*pulse;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke();g.globalAlpha=1
 if(progress>=0){for(let i=18;i>=0;i--){let t=progress-i*.007;if(t<0)continue;g.beginPath();g.arc(...pt(from?1-t:t),14-i*.7,0,7);g.fillStyle='rgba(255,250,255,'+(1-i/19)+')';g.fill()}}}
 }
 function center(){finishReunion();cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;holdGlobe(350);render()}
@@ -147,10 +154,17 @@ function ping(from){shootingStar();center();holdGlobe(2300);cancelAnimationFrame
 function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
 const bus=access?null:new BroadcastChannel('orbit-local')
 function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
-function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);onExtra(key);if(dlg.open&&$('#q'))together();if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#new')&&key==='moments')memories();if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
+function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);onExtra(key);if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
 if(bus)bus.onmessage=e=>receive(e.data)
 $('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
-function update(k='loc'){inboxBadge();if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
+let cardFrame=0
+function update(k='loc'){
+ if(/^(need|voice:|letter:|capsule:)/.test(k))inboxBadge()
+ if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}
+ if(/^(status|storyName|activity|dob|anniversary|loc)/.test(k)&&!cardFrame){
+  cardFrame=requestAnimationFrame(()=>{cardFrame=0;cardsUI()})
+ }
+ if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
 function keyFor(p){return p.lat+','+p.lon}
 const clocks=new Map()
 function tick(){
@@ -162,7 +176,7 @@ function tick(){
   if(!clocks.has(p.tz))clocks.set(p.tz,new Intl.DateTimeFormat('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}))
   const [time,period]=clocks.get(p.tz).format(now).split(/\s+/)
   const el=cards[i].querySelector('.time')
-  if(el)el.innerHTML=time+' <small>'+period+'</small>'
+  if(el&&el.firstChild&&el.firstChild.nodeValue!==time+' '){el.firstChild.nodeValue=time+' ';el.lastChild.textContent=period}
  })
 }
 function cardsUI(){people.forEach((p,i)=>{
@@ -195,27 +209,6 @@ if(access)return syncSettings()
 modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or Tarlac link to sync across devices. Preview data stays in this browser.</p><div class=row>'+defaults.map((p,i)=>'<button class="'+(me===i?'primary':'soft')+'" data-id='+i+'>'+p.name+'</button>').join('')+'</div><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><p>Location updates only when you confirm a reading. Reset your marker to remove the saved reading.</p>')
 all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption()}
 const prompts=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?']
-function together(){
- const n=state['need'+(1-me)]
- const day=Math.floor(Date.now()/86400000), k='answer'+day+'-'
- const reply=state[k+me]?(state[k+(1-me)]?'Read both answers':'Waiting for a reply'):'Answer today’s question'
- const action=(id,icon,title,subtitle)=>'<button class=box id='+id+'><span class=itemIcon>'+icon+'</span><span>'+title+'<small>'+subtitle+'</small></span><span class=arrow>@ChevronRight</span></button>'
- modal('Together','<button class=feature id=q><span class=row>@MessageCircleHeart Today’s question</span><strong>'+prompts[day%7]+'</strong><small>'+reply+' →</small></button><div class=blockTitle>Shared space</div>'+
- (haveStory()?action('storyEntry','@Cake','Our story',party>=0?'Birthday today · Open the vault':'Birthdays, timeline and surprises'):'')+
- action('just','@Heart','Just for us',n?.until>Date.now()?partner()+' · '+needs[n.n]:inboxBadge()?'New from '+partner():'Touch, check-ins, letters and voice notes')+
- action('photo','@Camera','Two worlds','Today’s photo challenge')+
- action('signals','@HeartPulse','Little signals','Heartbeat, goodnight and more')+
- action('jar','@Mail','Love jar','Leave a note or pick one')+
- action('plan','@CalendarDays','Our calendar','Plan a date or your next meeting')+
- action('post','@Send','Home screen','Postcards, handwriting and widget style')+
- action('draw','@PencilLine','Draw together','Open your shared canvas')+
- action('wish','@ListChecks','Our wishlist',(state.wishes||[]).filter(x=>!x.done).length+' plans left to try')+
- action('song','@Music','Listen & watch','Music, video and now playing')+
- action('note','@Camera','New memory','Save a photo or note'))
- $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;if($('#storyEntry'))$('#storyEntry').onclick=story;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
-}
-$('#together').onclick=together
-$('#games').onclick=games
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
 function question(){
 let day=Math.floor(Date.now()/86400000),q=prompts[day%7],k='answer'+day+'-',a=state[k+me],b=state[k+(1-me)]
@@ -232,17 +225,11 @@ let c=$('#pad'),stroke;paint()
 function point(e){let r=c.getBoundingClientRect();stroke.push([Math.round((e.clientX-r.left)*720/r.width),Math.round((e.clientY-r.top)*720/r.height)]);paint([...(state.lines||[]),stroke])}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);stroke=[me];point(e);point(e)};c.onpointermove=e=>{if(stroke)point(e)};c.onlostpointercapture=()=>{if(stroke)save('lines',[...(state.lines||[]),stroke]);stroke=null}
 $('#undo').onclick=()=>save('lines',(state.lines||[]).slice(0,-1));$('#keep').onclick=()=>record('Our sketch',c.toDataURL('image/jpeg',.8))}
-function record(note,img){let p=people[me];if(save('moments',[{name:p.name,city:{lat:p.lat,lon:p.lon,name:p.name},note,img,date:Date.now()},...(state.moments||[])])!==false)memories()}
+function record(note,img){let p=people[me];if(save('moments',[{name:p.name,city:{lat:p.lat,lon:p.lon,name:p.name},note,img,date:Date.now()},...(state.moments||[]) ])!==false){memoryPage=memoryFilter=0;searchText='';memories()}}
 function addMoment(){modal('New memory','<textarea maxlength=600 placeholder="A little moment from today…"></textarea><input id=photo type=file accept="image/*"><p id=error></p><button id=keep class=primary>Save memory</button>')
 $('#keep').onclick=async()=>{let f=$('#photo').files[0],s=$('textarea').value.trim(),img=''
 if(!f&&!s){$('#error').textContent='Write a note or choose a photo.';return}
 try{if(f){let i=await createImageBitmap(f),c=document.createElement('canvas'),scale=min(1,800/max(i.width,i.height));c.width=i.width*scale;c.height=i.height*scale;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75)}record(s,img)}catch{$('#error').textContent='Could not load this photo.'}}}
-function memories(){let items=state.moments||[]
-const date=new Date(),past=items.filter(m=>{const d=new Date(m.date);return d.getMonth()===date.getMonth()&&d.getDate()===date.getDate()&&d.getFullYear()<date.getFullYear()})
-modal('Memories','<button id=new class=primary>@Plus Add a memory</button><div class=tiles><button id=constellation>@Stars Our stars</button><button id=mapMem>@Map Memory map</button><button id=movie>@Clapperboard One second</button><button id=booth>@Camera Photo booth</button><button id=page>@BookHeart Make a page</button><button id=album>@Images Photo diary</button><button id=caps>@Lock Time capsules</button><button id=year>@Sparkles Our year</button><button id=sketch>@PenLine Sketch</button></div>'+(past.length?'<div class=blockTitle>On this day</div>'+past.map(m=>'<div class=box>'+esc(m.note)+(m.img?'<img src="'+esc(m.img)+'">':'')+'</div>').join(''):'')+'<div class=blockTitle>Our scrapbook</div>'+(items.length?items.map((v,i)=>'<div class=box><div class="row between"><small>'+esc(v.name)+' · '+new Date(v.date).toLocaleDateString()+'</small><button title="Remove" data-r='+i+'>@Trash2</button></div>'+(v.img?'<img alt="Memory" src="'+esc(v.img)+'">':'')+'<div class=memory>'+esc(v.note)+'</div></div>').join(''):'<p>Your shared photos, sketches and notes will appear here.</p>'))
-$('#constellation').onclick=()=>memorySky();$('#mapMem').onclick=()=>memorySky(true);$('#movie').onclick=reel;$('#booth').onclick=booth;$('#page').onclick=()=>stationery(true);$('#album').onclick=archive;$('#caps').onclick=()=>capsule();$('#year').onclick=celebrate;$('#sketch').onclick=draw;$('#new').onclick=addMoment;all('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this memory?')){save('moments',items.filter((_,i)=>i!==+b.dataset.r));memories()}})}
-$('#mem').onclick=memories
-
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})
 
 

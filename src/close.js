@@ -86,7 +86,7 @@ function goodnight(){
 function asData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
 function voices(gift=false){
  gift=gift===true
- sheet(gift?'Birthday voice letter':'Voice notes','<div class=feature><small id=length>Up to 30 seconds · preview before sending</small><button class=primary id=recordVoice>@Mic Record</button><div id=listenBack></div></div><div id=voiceList></div>',gift?birthdayVault:inbox)
+ sheet(gift?'Birthday voice letter':'Voice notes','<div class=feature><small id=length>Up to 30 seconds · preview before sending</small><button class=primary id=recordVoice>@Mic Record</button><div id=listenBack></div></div><div id=voiceList></div>',gift?birthdayVault:together)
  const btn=$('#recordVoice'),preview=$('#listenBack')
  let recorder,stream,timer,gone=false
  let limit=6,loadId=0
@@ -177,9 +177,3 @@ function markRead(type){
  localStorage['orbitSeen'+me+type]=rev
  inboxBadge()
 }
-function inbox(){
- sheet('Just for us',actionRow('touch','@Fingerprint','Touch together','Meet on the same patch of sky')+actionRow('checkin','@Heart','What I need',unread('need')?'New check-in':'Share a quick check-in')+actionRow('mailbox','@Mail','Open when…',unread('letters')?'New letter for you':'Letters and morning surprises')+actionRow('voice','@Mic','Voice notes',unread('audio')?'New voice note':'Record and listen')+actionRow('nightMode','@Moon','Goodnight','Tonight and tomorrow morning'))
- roomChange=k=>{if(/^(letter:|capsule:|need|voice:)/.test(k))inbox()}
- for(const [id,fn] of Object.entries({touch:touchTogether,checkin:checkIn,mailbox:mail,voice:voices,nightMode:goodnight}))$('#'+id).onclick=fn
-}
-

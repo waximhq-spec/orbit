@@ -57,7 +57,15 @@ function fireworks(){
   }
  }
 }
+let storyReturn=together
+function hasBirthdayReminders(){
+ const [major,minor]=String(window.orbitVersion).split('.').map(Number)
+ return major>1||major===1&&minor>=9
+}
 function story(){
+ if($('#storyEntry'))storyReturn=together
+ else if($('#openStory'))storyReturn=()=>$('#milestones').click()
+ else if(!dlg.open)storyReturn=()=>dlg.close()
  if(!haveStory())return
  const a=Date.parse(state.anniversary),now=Date.now(),bs=[birthday(0,now),birthday(1,now)]
  const elapsed=(civilDay(now,0)-a)/DAYMS
@@ -65,14 +73,14 @@ function story(){
  const gap=ageSpan(min(...bs.map(b=>b.birth)),max(...bs.map(b=>b.birth)))
  const days=bs.map(b=>(b.day-b.birth)/DAYMS)
  const shared=(a-max(...bs.map(b=>b.birth)))/DAYMS
- sheet('Our story',actionRow('storyBook','@BookHeart',byName(0)+' &amp; '+byName(1),chapters().length?'Read or write our story':'Write our first chapter')+'<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault>@Gift Birthday vault</button><button id=bWish>@Heart Birthday wishes</button><button id=bShow>@Images Photo montage</button><button id=onDates>@CalendarDays Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+byName(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder>@Bell Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',()=>party>=0?together():$('#milestones').click())
+ sheet('Our story',actionRow('storyBook','@BookHeart',byName(0)+' &amp; '+byName(1),chapters().length?'Read or write our story':'Write our first chapter')+'<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault>@Gift Birthday vault</button><button id=bWish>@Heart Birthday wishes</button><button id=bShow>@Images Photo montage</button><button id=onDates>@CalendarDays Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+byName(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder>@Bell Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',storyReturn)
  $('#storyBook').onclick=ourBook
  all('[data-birth]').forEach(b=>b.onclick=()=>birthSky(+b.dataset.birth))
  $('#goVault').onclick=()=>birthdayVault()
  $('#bWish').onclick=birthdayWishes
  $('#bShow').onclick=montage
  $('#onDates').onclick=storyDates
- $('#bReminder').onclick=()=>window.orbitRoutine&&parseFloat(window.orbitVersion)>=1.9?window.orbitRoutine():info('Use Orbit 1.9 on Android to manage reminders.')
+ $('#bReminder').onclick=()=>window.orbitRoutine&&hasBirthdayReminders()?window.orbitRoutine():info('Use Orbit 1.9 on Android to manage reminders.')
  birthdayTick()
 }
 function storyDates(){

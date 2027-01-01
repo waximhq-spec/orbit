@@ -55,7 +55,7 @@ function sky(i){
   const c=document.createElement('canvas');c.width=640;c.height=164
   const g=c.getContext('2d'),image=g.createImageData(640,164)
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-   const k=4*(y*c.width+x),index=4*((y+295)*2048+640+x),density=tex[2][index]*tex[2][index+3]/255
+   const k=4*(y*c.width+x),index=4*((y+(lite?130:295))*texWidth+(lite?210:640)+x),density=tex[2][index]*tex[2][index+3]/255
    image.data.set([216,226,245,min(255,density*1.6)],k)
   }
   g.putImageData(image,0,0)

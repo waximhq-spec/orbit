@@ -32,8 +32,8 @@ function memorySky(map=false){
  $('#switchSky').onclick=()=>memorySky(!map);$('#addSky').onclick=addMoment
  const c=$('#starMap canvas'),g=c.getContext('2d'),sel=$('#whichStar')
  if(map&&tex){
-  const image=document.createElement('canvas');image.width=2048;image.height=1024
-  image.getContext('2d').putImageData(new ImageData(tex[0],2048,1024),0,0)
+  const image=document.createElement('canvas');image.width=texWidth;image.height=texHeight
+  image.getContext('2d').putImageData(new ImageData(tex[0],texWidth,texHeight),0,0)
   g.globalAlpha=.66;g.drawImage(image,0,0,800,500);g.globalAlpha=1
  }
  if(!nodes.length){sel.hidden=true;return}

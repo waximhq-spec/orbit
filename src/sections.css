@@ -1,0 +1,60 @@
+.homeActions{display:flex;gap:10px;align-items:center;justify-content:center}
+#snap{width:56px;height:56px;border:1px solid #9edaff55;border-radius:50%;color:#a7ddff;background:#203049}
+#snap svg{width:23px;height:23px}
+@media(max-width:740px){
+ .homeActions{grid-area:5/1/6/3;max-width:460px;width:100%;justify-self:center}
+ .paired .homeActions{grid-area:6/1/7/3}
+ #snap{width:50px;height:50px;flex-shrink:0}
+ .homeActions #ping{min-width:0}
+}
+.switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;background:#090c1d;border-radius:15px;gap:2px}
+.switcher button{color:#a8aac4;font-size:13px;padding:12px 0;border-radius:11px;gap:4px}
+.switcher button[aria-pressed=true]{color:#d4eeff;background:#243452;box-shadow:inset 0 0 0 1px #8ed2ff29}
+.switcher i{width:5px;height:5px;border-radius:50%;background:#ff9fc3}
+#content:has(.switcher)>.box{padding:12px;border-radius:16px;gap:13px}
+#content:has(.switcher)>.box small,#content .gameGrid small{color:#bec0d4;line-height:1.4;font-size:12px}
+#content .dailyPrompt{width:100%;gap:8px;padding:16px}
+#content .dailyPrompt strong{font-size:17px}
+#content .dailyPrompt small{color:#ffc3e0}
+.gameGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gameGrid button{align-items:start;flex-direction:column;text-align:left;gap:4px;background:linear-gradient(135deg,#223551,#1e233b);padding:14px;border:1px solid #ffffff0d;border-radius:17px;line-height:1.25}
+.gameGrid button:nth-child(2),.gameGrid button:nth-child(3){background:linear-gradient(135deg,#372946,#26223c)}
+.gameGrid span{margin-bottom:5px;color:#9dd9ff}
+.gameGrid button:nth-child(2) span,.gameGrid button:nth-child(3) span{color:#ffb4d3}
+.gameGrid svg{width:24px;height:24px}
+.gameGrid small{font-weight:500}
+.gameGrid button:active,.switcher button:active,#snap:active{opacity:.7}
+.gameGrid.compact button{padding:12px}
+.filters,.searchBox{display:flex;align-items:center;gap:7px}
+.searchBox{background:#0c0e20;color:#adb1d0;padding-left:14px;border-radius:14px}
+#content .searchBox input{border:0;background:none;padding:12px 7px}
+.filters button{font-size:13px;padding:9px 17px;border-radius:30px;color:#b7bad0}
+.filters button[aria-pressed=true]{color:#abdfff;background:#253654}
+#timeline,.emptyMoments{display:grid;gap:12px}
+.emptyMoments{text-align:center;justify-items:center;padding:30px 10px;color:#cacbe0}
+.emptyMoments svg{width:36px;height:36px;color:#a7ccf4}
+.entry button{width:36px;height:36px}
+#snapPreview{min-height:136px;border-radius:18px;display:grid;place-items:center;background:#0c0f22;color:#b2dfff;overflow:hidden}
+#snapPreview img{width:100%;max-height:40dvh;object-fit:contain}
+#snapPreview svg{width:32px;height:32px}
+.photoButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photoButtons button:first-child{color:#b3deff}
+.photoButtons small{grid-column:1/-1;text-align:center}
+.photoButtons small:empty,#shotButtons small{display:none}
+#content input[hidden]{display:none}
+#content .pair:has([data-shot]){display:grid;grid-template-columns:1fr}
+#content .pair:has([data-shot]) label{font-size:13px}
+#sendShot:disabled{opacity:.5}
+@media(max-width:365px){.switcher button,.gameGrid strong{font-size:12px}.gameGrid button{padding:10px}}
+
+
+.lite dialog::backdrop{backdrop-filter:none;background:#030411d6}
+.lite .box,.lite .card,.lite dialog,.lite nav,.lite .round{backdrop-filter:none}
+.lite .pinWeather:after,.lite .cloudLayer,.lite dialog[open]{animation:none}
+.lite button{transition:none}
+.lite .pin{box-shadow:0 0 11px 4px}
+
+@media(max-width:740px){
+ dialog:has(.switcher){height:min(645px,90dvh)}
+ .switcher{position:sticky;top:0;z-index:1}
+}
