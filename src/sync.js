@@ -10,10 +10,10 @@ function indicator(label){
  b.querySelector('span').textContent=label;b.title=label;b.setAttribute('aria-label',label)
  b.dataset.live=label==='Live'?'yes':'no'
 }
-async function request(path,body){
+async function request(path,body,method=body?'POST':'GET',prefer='resolution=merge-duplicates,return=representation'){
  const response=await fetch(endpoint+'/rest/v1/'+path,{
-  method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(13000),
-  headers:{apikey:apiKey,'x-orbit':access,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},
+  method,cache:'no-store',signal:AbortSignal.timeout(13000),
+  headers:{apikey:apiKey,'x-orbit':access,'Content-Type':'application/json',Prefer:prefer},
   body:JSON.stringify(body)
  })
  if(!response.ok)throw Error('Sync error '+response.status)

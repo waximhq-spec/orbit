@@ -54,19 +54,6 @@ function queueHubRefresh(){
 function gameTile(id,icon,title,detail){
  return '<button id='+id+'><span>'+icon+'</span><strong>'+title+'</strong><small>'+detail+'</small></button>'
 }
-function games(){
- const moves=state.board?.moves||[]
- modal('Games',groupTitle('Quick games')+'<div class=gameGrid>'+
-  gameTile('tic','@Grid3X3','Tic-tac-toe',moves.length?'Resume board':'Three in a row')+
-  gameTile('rps','@Hand','Rock, paper, scissors','Lock in your pick')+
-  gameTile('guess','@Pencil','Draw & guess','Sketch a secret word')+
-  gameTile('rather','@Shuffle','Would you rather?','Compare your choices')+'</div>'+
-  groupTitle('Get to know each other')+
-  actionRow('know','@Heart','Know me?','Guess each other’s favorites')+
-  groupTitle('Date ideas')+
-  '<div class="gameGrid compact">'+gameTile('dateWheel','@Sparkles','Date roulette','Pick an activity')+gameTile('challenge','@Camera','Photo challenge','Today’s prompt')+'</div>')
- wireTabs(null,{tic:board,rps,guess:guessDraw,rather:()=>quiz(false),know:()=>quiz(true),dateWheel:roulette,challenge:()=>daily(games)})
-}
 function memories(){
  let body=''
  if(memoryPage===0){
@@ -135,5 +122,5 @@ function paintTimeline(){
  more()
 }
 $('#together').onclick=()=>{togetherPage=0;together()}
-$('#games').onclick=games
+$('#games').onclick=()=>{gamesPage=0;games()}
 $('#mem').onclick=()=>{memoryPage=memoryFilter=0;searchText='';memories()}

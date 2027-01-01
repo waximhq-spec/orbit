@@ -1,0 +1,49 @@
+#matchArea{display:grid;gap:16px;min-width:0}
+#matchArea[aria-busy=true]{pointer-events:none}
+#matchArea>small{line-height:1.55}
+.matchHeader,.duetAnswers{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.matchHeader strong{text-align:center}
+.matchHeader span,.wordLinks span{padding:8px 10px;border-radius:18px;background:#25283e;font-weight:750}
+#matchArea .side0{color:#92d7ff}
+#matchArea .side1{color:#ffa9d2}
+#matchArea>.row button{flex:1}
+#matchArea button:disabled{cursor:default}
+.dropGrid,.pairsGame,.boxes{display:grid;background:#0c1023;border:1px solid #ffffff16;border-radius:20px;width:100%;padding:9px}
+.dropGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dropGrid button{flex-direction:column;padding:3px;gap:7px;color:#aebddf}
+.dropGrid button:disabled svg{opacity:.2}
+.dropGrid i{width:100%;aspect-ratio:1;background:#222842;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff0c}
+.dropGrid i.side0,.dropGrid i.side1{background:currentColor;box-shadow:inset 0 -6px 8px #2b1e5030}
+.dropGrid i.latest{outline:1px dashed white;outline-offset:2px}
+.dropGrid i.winning{outline:2px solid white;box-shadow:0 0 14px currentColor}
+.boxes{--track:27px;grid-template-columns:repeat(3,var(--track) 1fr) var(--track);grid-template-rows:repeat(3,var(--track) 1fr) var(--track);aspect-ratio:1;padding:6px}
+.boxes i{place-self:center;border-radius:50%;width:10px;height:10px;background:#d8daf8}
+.boxes button{padding:0;color:#384261;position:relative}
+.boxes button:before{content:"";background:currentColor;border-radius:8px;position:absolute}
+.boxes .horizontal:before{height:5px;inset-inline:-8px}
+.boxes .vertical:before{width:5px;inset-block:-8px}
+.boxes span{display:grid;place-items:center;font-size:24px}
+.boxes span.side0,.boxes span.side1{background:color-mix(in srgb,currentColor 12%,transparent);border-radius:12px}
+.pairsGame{grid-template-columns:repeat(4,1fr);gap:8px}
+.pairsGame button{aspect-ratio:1;border-radius:13px;background:linear-gradient(145deg,#35355d,#232a48);color:#b8bfe5;font-size:24px}
+.pairsGame button.shown{background:#464874;color:white}
+.pairsGame button svg{width:30px;height:30px}
+.pairsGame .side0,.pairsGame .side1{box-shadow:inset 0 0 0 2px currentColor}
+.racePanel,.duetAnswers span{display:grid;text-align:center;gap:10px;background:linear-gradient(130deg,#233858,#362643);border-radius:18px;padding:22px 12px}
+.racePanel>span{font:96px/1 sans-serif;color:#c2e5ff}
+.racePanel strong{font-size:21px}
+.duetAnswers span{flex:1;min-width:0;color:#b8ddff}
+.duetAnswers span+span{color:#ffbadc}
+.duetAnswers strong{font-size:18px;overflow-wrap:anywhere;color:white}
+.wordLinks{display:flex;gap:6px;flex-wrap:wrap}
+.wordLinks:empty{display:none}
+.wordLinks span{overflow-wrap:anywhere;max-width:100%}
+#matchArea .row input,#wordGuess input{min-width:0}
+#playNext{border-color:#89ccff44}
+#matchArea button:enabled:active{filter:brightness(1.5)}
+@media(max-width:360px){.matchHeader{font-size:12px}.matchHeader span{padding:7px}}
+dialog:has(.gameShelf){height:fit-content}
+.gameShelf button{min-height:117px}
+#matchArea button:disabled:hover{filter:none;background-color:transparent}
+#matchArea .pairsGame button:disabled:hover{background-color:#464874}
+@media(max-width:360px){.gameShelf button{min-height:105px}}

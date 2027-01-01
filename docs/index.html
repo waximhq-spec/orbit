@@ -324,6 +324,55 @@ body:before{content:"";pointer-events:none;position:fixed;inset:0;background:rad
  dialog:has(.switcher){height:min(645px,90dvh)}
  .switcher{position:sticky;top:0;z-index:1}
 }
+#matchArea{display:grid;gap:16px;min-width:0}
+#matchArea[aria-busy=true]{pointer-events:none}
+#matchArea>small{line-height:1.55}
+.matchHeader,.duetAnswers{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.matchHeader strong{text-align:center}
+.matchHeader span,.wordLinks span{padding:8px 10px;border-radius:18px;background:#25283e;font-weight:750}
+#matchArea .side0{color:#92d7ff}
+#matchArea .side1{color:#ffa9d2}
+#matchArea>.row button{flex:1}
+#matchArea button:disabled{cursor:default}
+.dropGrid,.pairsGame,.boxes{display:grid;background:#0c1023;border:1px solid #ffffff16;border-radius:20px;width:100%;padding:9px}
+.dropGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dropGrid button{flex-direction:column;padding:3px;gap:7px;color:#aebddf}
+.dropGrid button:disabled svg{opacity:.2}
+.dropGrid i{width:100%;aspect-ratio:1;background:#222842;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff0c}
+.dropGrid i.side0,.dropGrid i.side1{background:currentColor;box-shadow:inset 0 -6px 8px #2b1e5030}
+.dropGrid i.latest{outline:1px dashed white;outline-offset:2px}
+.dropGrid i.winning{outline:2px solid white;box-shadow:0 0 14px currentColor}
+.boxes{--track:27px;grid-template-columns:repeat(3,var(--track) 1fr) var(--track);grid-template-rows:repeat(3,var(--track) 1fr) var(--track);aspect-ratio:1;padding:6px}
+.boxes i{place-self:center;border-radius:50%;width:10px;height:10px;background:#d8daf8}
+.boxes button{padding:0;color:#384261;position:relative}
+.boxes button:before{content:"";background:currentColor;border-radius:8px;position:absolute}
+.boxes .horizontal:before{height:5px;inset-inline:-8px}
+.boxes .vertical:before{width:5px;inset-block:-8px}
+.boxes span{display:grid;place-items:center;font-size:24px}
+.boxes span.side0,.boxes span.side1{background:color-mix(in srgb,currentColor 12%,transparent);border-radius:12px}
+.pairsGame{grid-template-columns:repeat(4,1fr);gap:8px}
+.pairsGame button{aspect-ratio:1;border-radius:13px;background:linear-gradient(145deg,#35355d,#232a48);color:#b8bfe5;font-size:24px}
+.pairsGame button.shown{background:#464874;color:white}
+.pairsGame button svg{width:30px;height:30px}
+.pairsGame .side0,.pairsGame .side1{box-shadow:inset 0 0 0 2px currentColor}
+.racePanel,.duetAnswers span{display:grid;text-align:center;gap:10px;background:linear-gradient(130deg,#233858,#362643);border-radius:18px;padding:22px 12px}
+.racePanel>span{font:96px/1 sans-serif;color:#c2e5ff}
+.racePanel strong{font-size:21px}
+.duetAnswers span{flex:1;min-width:0;color:#b8ddff}
+.duetAnswers span+span{color:#ffbadc}
+.duetAnswers strong{font-size:18px;overflow-wrap:anywhere;color:white}
+.wordLinks{display:flex;gap:6px;flex-wrap:wrap}
+.wordLinks:empty{display:none}
+.wordLinks span{overflow-wrap:anywhere;max-width:100%}
+#matchArea .row input,#wordGuess input{min-width:0}
+#playNext{border-color:#89ccff44}
+#matchArea button:enabled:active{filter:brightness(1.5)}
+@media(max-width:360px){.matchHeader{font-size:12px}.matchHeader span{padding:7px}}
+dialog:has(.gameShelf){height:fit-content}
+.gameShelf button{min-height:117px}
+#matchArea button:disabled:hover{filter:none;background-color:transparent}
+#matchArea .pairsGame button:disabled:hover{background-color:#464874}
+@media(max-width:360px){.gameShelf button{min-height:105px}}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
@@ -710,10 +759,10 @@ function indicator(label){
  b.querySelector('span').textContent=label;b.title=label;b.setAttribute('aria-label',label)
  b.dataset.live=label==='Live'?'yes':'no'
 }
-async function request(path,body){
+async function request(path,body,method=body?'POST':'GET',prefer='resolution=merge-duplicates,return=representation'){
  const response=await fetch(endpoint+'/rest/v1/'+path,{
-  method:body?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(13000),
-  headers:{apikey:apiKey,'x-orbit':access,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},
+  method,cache:'no-store',signal:AbortSignal.timeout(13000),
+  headers:{apikey:apiKey,'x-orbit':access,'Content-Type':'application/json',Prefer:prefer},
   body:JSON.stringify(body)
  })
  if(!response.ok)throw Error('Sync error '+response.status)
@@ -2687,19 +2736,6 @@ function queueHubRefresh(){
 function gameTile(id,icon,title,detail){
  return '<button id='+id+'><span>'+icon+'</span><strong>'+title+'</strong><small>'+detail+'</small></button>'
 }
-function games(){
- const moves=state.board?.moves||[]
- modal('Games',groupTitle('Quick games')+'<div class=gameGrid>'+
-  gameTile('tic','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>','Tic-tac-toe',moves.length?'Resume board':'Three in a row')+
-  gameTile('rps','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>','Rock, paper, scissors','Lock in your pick')+
-  gameTile('guess','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>','Draw & guess','Sketch a secret word')+
-  gameTile('rather','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>','Would you rather?','Compare your choices')+'</div>'+
-  groupTitle('Get to know each other')+
-  actionRow('know','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','Know me?','Guess each other’s favorites')+
-  groupTitle('Date ideas')+
-  '<div class="gameGrid compact">'+gameTile('dateWheel','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>','Date roulette','Pick an activity')+gameTile('challenge','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','Photo challenge','Today’s prompt')+'</div>')
- wireTabs(null,{tic:board,rps,guess:guessDraw,rather:()=>quiz(false),know:()=>quiz(true),dateWheel:roulette,challenge:()=>daily(games)})
-}
 function memories(){
  let body=''
  if(memoryPage===0){
@@ -2768,8 +2804,226 @@ function paintTimeline(){
  more()
 }
 $('#together').onclick=()=>{togetherPage=0;together()}
-$('#games').onclick=games
+$('#games').onclick=()=>{gamesPage=0;games()}
 $('#mem').onclick=()=>{memoryPage=memoryFilter=0;searchText='';memories()}
+
+const matchTypes={
+ Lines:['Star lines','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>','Drop four in a row','Tap a column to drop your light. Make four in a row across, down or diagonally.'],
+ Boxes:['Dots & boxes','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>','Claim the most squares','Tap between two dots. Close a square to claim it and play again. Most squares wins.'],
+ Pairs:['Match pairs','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>','Find the hidden twins','Flip two tiles. Matching tiles earn a point and another turn. Find more pairs to win.'],
+ Race:['Race to 30','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></svg>','Roll or bank your points','Roll to add points to your turn. A one loses those points. Bank to keep them and pass the die. First to bank 30 wins.'],
+ Words:['Word chain','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>','Build a chain of 12','Take turns adding words starting with the last letter. No repeats. Use real words on the honor system. Reach 12 together.']
+}
+let gamesPage=0,moveBusy=false
+function games(){
+ const boardTile=type=>{
+  const [title,icon,detail]=matchTypes[type],s=state['match'+type]
+  const status=!s?.steps?detail:s.result!=null?'Round over · Play again':s.turn===me?'Your turn':byName(s.turn)+' to play'
+  return gameTile('play'+type,icon,title,status)
+ }
+ const n=state.board?.moves?.length
+ const grid=cards=>'<div class=gameGrid>'+cards.join('')+'</div>'
+ const panels=[
+  ()=>grid([boardTile('Race'),boardTile('Pairs'),gameTile('rps','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>','Rock, paper, scissors','Lock in your pick'),gameTile('guess','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>','Draw & guess','Sketch a secret word')]),
+  ()=>grid([boardTile('Lines'),boardTile('Boxes'),gameTile('tic','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>','Tic-tac-toe',n?'Resume board':'Three in a row'),boardTile('Words')]),
+  ()=>grid([gameTile('likely','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1"/><path d="M22 16v-1a3 3 0 0 0-3-3h-4"/><circle cx="16" cy="5" r="3"/><circle cx="8" cy="11" r="3"/></svg>','Who’s more likely?','Vote and compare'),gameTile('same','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>','Same word','Think alike in one word'),gameTile('know','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','Know me?','Guess their favorites'),gameTile('rather','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>','Would you rather?','Compare choices'),gameTile('dateWheel','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>','Date roulette','Pick an activity'),gameTile('challenge','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','Photo challenge','Trade photos today')])
+ ]
+ const turns=Object.keys(matchTypes).filter(t=>{const s=state['match'+t];return s?.steps&&s.result==null&&s.turn===me})
+ const up=turns.length?actionRow('playNext','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>','Your turn · '+matchTypes[turns[0]][0],turns.length>1?(turns.length-1)+' more waiting':'Continue your round'):''
+ modal('Games',switcher(['Quick','Boards','For us'],gamesPage)+up+'<div class=gameShelf>'+panels[gamesPage]()+'</div>')
+ const open={tic:board,rps,guess:guessDraw,rather:()=>quiz(false),know:()=>quiz(true),dateWheel:roulette,challenge:()=>daily(games),likely:()=>compareGame(true),same:()=>compareGame(false),playNext:()=>matchScreen(turns[0])}
+ for(const type in matchTypes)open['play'+type]=()=>matchScreen(type)
+ wireTabs(i=>{gamesPage=i;games()},open)
+ roomChange=k=>{if(k.startsWith('match')||k==='board')games()}
+}
+const series=(count,fn)=>Array.from({length:count},(_,i)=>fn(i))
+function freshMatch(type,turn=null){
+ const data={turn,steps:0,score:[0,0],last:''}
+ if(type==='Lines')data.cells=Array(36).fill(null)
+ if(type==='Boxes'){data.edges=Array(24).fill(null);data.squares=Array(9).fill(null)}
+ if(type==='Pairs'){
+  data.deck=series(16,i=>i%8)
+  for(let i=15;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[data.deck[i],data.deck[j]]=[data.deck[j],data.deck[i]]
+  }
+  data.taken=Array(16).fill(null)
+ }
+ if(type==='Race')data.pot=0
+ if(type==='Words')data.words=[]
+ return data
+}
+const boxSides=i=>{
+ const row=Math.floor(i/3),edge=12+row*4+i%3
+ return [i,i+3,edge,edge+1]
+}
+function finishedScore(s){s.result=s.score[0]===s.score[1]?-1:Number(s.score[1]>s.score[0])}
+function moveMatch(type,base,action,actor,roll=()=>1+Math.floor(Math.random()*6)){
+ if(base.result!=null||base.turn!=null&&base.turn!==actor)return
+ const s=JSON.parse(JSON.stringify(base))
+ s.steps++;s.turn=1-actor
+ if(type==='Lines'){
+  if(!Number.isInteger(action)||action<0||action>=6||s.cells[action]!=null)return
+  let p=action
+  while(p<30&&s.cells[p+6]==null)p+=6
+  s.cells[p]=actor;s.latest=p
+  for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
+   const run=[p]
+   for(const sign of [-1,1]){
+    let x=p%6,y=Math.floor(p/6)
+    for(;;){
+     x+=sign*dx;y+=sign*dy
+     if(x<0||x>5||y<0||y>5||s.cells[6*y+x]!==actor)break
+     run.push(6*y+x)
+    }
+   }
+   if(run.length>=4){s.line=run;s.result=actor;break}
+  }
+  if(s.result==null&&s.steps===36)s.result=-1
+ }else if(type==='Boxes'){
+  if(!Number.isInteger(action)||action<0||action>=24||s.edges[action]!=null)return
+  s.edges[action]=actor
+  for(let i=0;i<9;i++)if(s.squares[i]==null&&boxSides(i).every(k=>s.edges[k]!=null)){
+   s.squares[i]=actor;s.score[actor]++;s.turn=actor
+  }
+  if(s.steps===24)finishedScore(s)
+ }else if(type==='Pairs'){
+  if(!Number.isInteger(action)||action<0||action>=16||s.taken[action]!=null||s.first===action)return
+  s.miss=null
+  if(s.first==null){s.first=action;s.turn=actor}
+  else{
+   if(s.deck[action]===s.deck[s.first]){
+    s.taken[action]=s.taken[s.first]=actor;s.score[actor]++;s.turn=actor
+   }else s.miss=[s.first,action]
+   s.first=null
+   if(s.score[0]+s.score[1]===8)finishedScore(s)
+  }
+ }else if(type==='Race'){
+  if(action==='bank'&&s.pot){
+   s.score[actor]+=s.pot;s.last='Banked '+s.pot;s.pot=0
+   if(s.score[actor]>=30)s.result=actor
+  }else if(action==='roll'){
+   s.die=roll()
+   if(s.die===1){s.pot=0;s.last='Rolled a one · Turn lost'}
+   else{s.pot+=s.die;s.turn=actor;s.last='Rolled '+s.die}
+  }else return
+ }else if(type==='Words'){
+  if(!/^[a-z]{2,24}$/.test(action)||s.words.includes(action)||s.words.length&&action[0]!==s.words.at(-1).at(-1))return
+  s.words.push(action);if(s.words.length===12)s.result=2
+ }else return
+ return s
+}
+// Compare the revision on the server so a delayed tap cannot overwrite a newer move.
+async function writeMatch(type,game,next){
+ const key='match'+type
+ if(moveBusy||game!==state[key])return
+ if(!access){if(save(key,next)!==false)matchScreen(type);return}
+ if(!ready||!navigator.onLine)return info('Reconnect to play your turn.')
+ const rev=rows.get(key)?.rev
+ moveBusy=true
+ const el=$('#matchArea')
+ el?.setAttribute('aria-busy','true')
+ try{
+  const path=rev?'orbit?k=eq.'+key+'&rev=eq.'+rev:'orbit'
+  const updated=await request(path,rev?{val:next}:[{k:key,val:next}],rev?'PATCH':'POST',rev?'return=representation':'resolution=ignore-duplicates,return=representation')
+  if(updated.length){
+   merge(updated)
+   channel?.send({type:'broadcast',event:'changed',payload:{}})
+  }else{
+   await pull()
+   if(el?.isConnected)info('The board changed. Check whose turn it is.')
+  }
+ }catch{if(el?.isConnected)info('Move not confirmed. Check the connection and try again.');pull()}
+ finally{moveBusy=false;el?.removeAttribute('aria-busy')}
+}
+const pairIcons=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></svg>']
+function matchScreen(type){
+ const [name,,,rules]=matchTypes[type],key='match'+type,game=state[key],s=game||freshMatch(type)
+ const ended=s.result!=null,mine=!ended&&(s.turn==null||s.turn===me)
+ const label=ended?(s.result===2?'You did it together ♥':s.result===-1?'A draw':s.result===me?'You won!':byName(s.result)+' won!'):s.turn==null?'Either of you can start':mine?'Your turn':byName(s.turn)+'’s turn'
+ const scores=['Pairs','Boxes','Race'].includes(type)
+ const tag=i=>i==null?'':(' side'+i)
+ const locked=mine?'':' disabled'
+ let body=''
+ if(type==='Lines'){
+  body='<div class=dropGrid>'+series(6,x=>'<button data-move='+x+' aria-label="Column '+(x+1)+'"'+(mine&&s.cells[x]==null?'':' disabled')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'+series(6,y=>{
+   const i=y*6+x
+   return '<i class="'+tag(s.cells[i])+(s.line?.includes(i)?' winning':'')+(i===s.latest?' latest':'')+'"></i>'
+  }).join('')+'</button>').join('')+'</div>'
+ }else if(type==='Boxes'){
+  body='<div class=boxes>'+series(49,i=>{
+   const x=i%7,y=Math.floor(i/7)
+   if(!(x%2||y%2))return '<i></i>'
+   if(x%2&&y%2){const owner=s.squares[(y-1)*1.5+(x-1)/2];return '<span class="'+tag(owner)+'">'+(owner==null?'':'♥')+'</span>'}
+   const k=x%2?y*1.5+(x-1)/2:12+(y-1)*2+x/2
+   return '<button aria-label="Line '+(k+1)+'" data-move='+k+' class="'+(x%2?'horizontal':'vertical')+tag(s.edges[k])+'"'+(mine&&s.edges[k]==null?'':' disabled')+'></button>'
+  }).join('')+'</div>'
+ }else if(type==='Pairs'){
+  body='<div class=pairsGame>'+s.deck.map((face,i)=>{
+   const shown=s.taken[i]!=null||s.first===i||s.miss?.includes(i)
+   return '<button data-move='+i+' aria-label="Tile '+(i+1)+'" class="'+tag(s.taken[i])+(shown?' shown':'')+'"'+(mine&&s.taken[i]==null&&s.first!==i?'':' disabled')+'>'+(shown?pairIcons[face]:'✧')+'</button>'
+  }).join('')+'</div>'
+ }else if(type==='Race'){
+  body='<div class=racePanel><span>'+['⚀','⚁','⚂','⚃','⚄','⚅'][(s.die||6)-1]+'</span><strong>'+s.pot+' unbanked</strong><small>'+esc(s.last||'First to 30')+'</small></div><div class=row><button class=primary data-move=roll'+locked+'>Roll</button><button class=soft data-move=bank'+(mine&&s.pot?'':' disabled')+'>Bank '+s.pot+'</button></div>'
+ }else{
+  body='<div class=wordLinks>'+s.words.map((w,i)=>'<span class="side'+((s.turn+s.words.length-i)%2)+'">'+esc(w)+'</span>').join('')+'</div><strong>'+s.words.length+' / 12'+(ended?'':s.words.length?' · Next letter '+s.words.at(-1).at(-1).toUpperCase():' · Any word')+'</strong>'+(mine?'<form id=wordForm class=row><input id=chainWord maxlength=24 autocomplete=off placeholder="Enter a word"><button class=primary>Add</button></form>':'')
+ }
+ sheet(name,'<div id=matchArea><div class=matchHeader><span class=side0>'+byName(0)+(scores?' · '+s.score[0]:'')+'</span><strong role=status>'+label+'</strong><span class=side1>'+byName(1)+(scores?' · '+s.score[1]:'')+'</span></div>'+body+'<small>'+rules+'</small><button id=rematch class=soft>'+(ended?'Play again':'Restart round')+'</button></div>',games)
+ function play(action){
+  const next=moveMatch(type,s,action,me)
+  if(!next)return info('Use a new word with the right starting letter, 2–24 letters long.')
+  writeMatch(type,game,next)
+ }
+ all('[data-move]').forEach(b=>b.onclick=()=>play(type==='Race'?b.dataset.move:+b.dataset.move))
+ if($('#wordForm'))$('#wordForm').onsubmit=e=>{e.preventDefault();play($('#chainWord').value.toLowerCase().trim())}
+ if(s.miss){
+  const timer=setTimeout(()=>{for(const id of s.miss){const b=$('[data-move="'+id+'"]');if(b){b.classList.remove('shown');b.textContent='✧'}}},1250)
+  leaveRoom=()=>clearTimeout(timer)
+ }
+ $('#rematch').onclick=()=>{if(ended||confirm('Reset this round on both phones?'))writeMatch(type,game,freshMatch(type))}
+ roomChange=k=>{if(k===key)matchScreen(type)}
+}
+
+const likelyPrompts=[
+ 'Fall asleep halfway through a movie','Get lost even with a map','Plan a surprise trip','Start dancing in the kitchen','Order dessert before dinner','Remember a tiny detail from years ago','Send the first good morning text','Take fifty photos of the sunset','Cry at a happy ending','Stay awake to finish a series',
+ 'Forget what they went to the kitchen for','Win a karaoke contest','Start laughing at the wrong moment','Make the other laugh on a bad day','Pack too much for a weekend','Make friends with a stray cat','Steal the blanket','Learn a song just for the other','Find the best street food','Turn a five-minute call into three hours'
+]
+const wordPrompts=[
+ 'A color that feels like us','A midnight snack','A place for our first trip','Something cozy','A sound you love','A fruit for a smoothie','A word for today','A perfect date activity','A gift that fits in a pocket','Something in the night sky',
+ 'A rainy day drink','A flavor of ice cream','Something you pack first','A beach essential','A movie genre','A flower','Something that flies','A word for home','A breakfast food','Something that makes you smile'
+]
+function compareGame(vote,round=0){
+ const day=photoDay(),prefix='answer'+(vote?'94':'95')+day
+ const names=[byName(0),byName(1),'Both of us']
+ const pair=r=>[state[prefix+r+'-'+me],state[prefix+r+'-'+(1-me)]]
+ const [a,b]=pair(round),both=a&&b
+ const prompts=vote?likelyPrompts:wordPrompts
+ const prompt=prompts[(day*7+round)%prompts.length]
+ const same=(u,v)=>u.pick===v.pick
+ const matches=series(10,pair).filter(([u,v])=>u&&v&&same(u,v)).length
+ const show=u=>vote?names[u.pick]:esc(u.pick)
+ let body=''
+ if(!a){
+  body=vote?names.map((label,i)=>'<button class=box data-vote='+i+'>'+label+'</button>').join(''):'<form id=wordGuess class=row><input placeholder="One word" maxlength=32 autocomplete=off><button class=primary>Lock in</button></form>'
+ }else{
+  body='<div class=duetAnswers><span>'+byName(me)+'<strong>'+show(a)+'</strong></span><span>'+byName(1-me)+'<strong>'+(both?show(b):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>')+'</strong></span></div><strong>'+(both?(same(a,b)?'You matched ♥':'Two different picks'):'Waiting for '+byName(1-me))+'</strong>'
+ }
+ sheet(vote?'Who’s more likely?':'Same word','<small>Round '+(round+1)+' of 10 · '+matches+' matches today</small><div class=feature><strong>'+prompt+(vote?'?':'')+'</strong><small>'+(vote?'Pick a person or both of you.':'Try to write the same word without hints.')+'</small></div>'+body+'<small>Answers unlock when you both reply. New prompts at midnight in Kashmir.</small><div class=row><button class=soft id=duetPrev>Previous</button><button class=soft id=duetNext>Next</button></div>',games)
+ function submit(pick){
+  if(photoDay()!==day)return compareGame(vote)
+  if(save(prefix+round+'-'+me,{pick})!==false)compareGame(vote,round)
+ }
+ all('[data-vote]').forEach(b=>b.onclick=()=>submit(+b.dataset.vote))
+ if($('#wordGuess'))$('#wordGuess').onsubmit=e=>{
+  e.preventDefault()
+  const value=$('#wordGuess input').value.normalize('NFC').trim().toLowerCase()
+  if(!/^[\p{L}\p{M}’'-]+$/u.test(value)||!/[\p{L}]/u.test(value))return info('Enter one word, without spaces.')
+  submit(value)
+ }
+ $('#duetPrev').onclick=()=>compareGame(vote,(round+9)%10)
+ $('#duetNext').onclick=()=>compareGame(vote,(round+1)%10)
+ roomChange=k=>{if(k.startsWith(prefix+round+'-')&&(a||k.endsWith(me)))compareGame(vote,round)}
+}
 
 update();startSync()</script></html>
 
