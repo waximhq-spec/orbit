@@ -1,0 +1,1 @@
+{"name":"orbit","private":true,"scripts":{"build":"cd src && node build.cjs"},"devDependencies":{"lucide":"1.98.0","@fontsource-variable/manrope":"6.0.1"}}
