@@ -164,6 +164,24 @@ dialog[open]{animation:enter .18s ease-out}
 .stillSky .spark{animation-play-state:paused}
 .stillSky .meteor{display:none}
 @media(prefers-reduced-motion:reduce){.spark{animation:none}}
+
+#compass{position:absolute;bottom:4%;right:calc(4% + 52px);color:#90d2ff;z-index:2}
+#compass.waiting{color:#ff99ce;filter:drop-shadow(0 0 5px #ff87c8)}
+@media(max-width:740px){
+ #compass{position:static;grid-area:3/1;justify-self:start;background:none;border:none}
+ .paired #compass{grid-area:4/1}
+}
+#facing{text-align:center;display:grid;justify-items:center;gap:16px;padding:10px 0}
+#facing p,#facing small{margin:0;line-height:1.55;color:#c3c2da;max-width:36ch}
+#faceDial{width:min(48vw,27dvh,212px);aspect-ratio:1;border-radius:50%;position:relative;border:1px solid #9ca1df55;background:radial-gradient(circle,#15162d 59%,transparent 60%),repeating-conic-gradient(#abaee481 0deg 1deg,transparent 1deg 10deg);box-shadow:0 0 32px #80b5ff1b}
+#faceDial:before{content:"";position:absolute;left:50%;top:-3px;transform:translateX(-50%);width:8px;height:12px;border-radius:6px;background:#fff}
+#needle{position:absolute;inset:12%;opacity:.15}
+#needle svg{width:100%;height:100%}
+#faceDial.aim #needle{opacity:1;filter:drop-shadow(0 0 9px #bda2ff77)}
+#faceDial.both{border-color:#ffabcf;box-shadow:0 0 30px #ff89bb55}
+#faceDial.both+strong{color:#ffb5d7}
+#faceLabel{font-size:20px}
+@media(prefers-reduced-motion:no-preference){#needle{transition:transform .13s linear}}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
@@ -171,6 +189,6 @@ dialog[open]{animation:enter .18s ease-out}
 <button hidden id=milestones><span id=since></span><strong id=elapsed></strong><span id=holidays></span><span id=meeting></span></button><div id=world><canvas id=earth></canvas><canvas id=line width=1 height=1></canvas><div class="pin a"><span></span></div><div class="pin b"><span></span></div></div>
 <button class="card a"></button><button class="card b"></button>
 <footer><div class="distance row">@Heart <span id=km></span></div><button id=ping class=primary>@Radio Send ping</button></footer>
-<button id=mode class=corner>@LockKeyhole <span>Preview</span></button><button class=round id=reset title="Recenter globe">@Focus</button>
+<button id=mode class=corner>@LockKeyhole <span>Preview</span></button><button class=round id=compass title="Face each other" aria-label="Face each other">@Compass</button><button class=round id=reset title="Recenter globe">@Focus</button>
 </main><dialog><div class="row between"><button class=round id=back aria-label="Back">@ChevronLeft</button><h2></h2><button class=round id=close aria-label=Close>@X</button></div><div id=content></div></dialog><div hidden id=toast></div><script>JSAPP</script></html>
 

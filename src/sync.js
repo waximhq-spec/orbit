@@ -130,7 +130,7 @@ async function connect(){
   offerLocation()
   client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
   channel=client.channel('orbit-'+room.val)
-  channel.on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
+  channel.on('broadcast',{event:'facing'},({payload})=>receiveFacing(payload)).on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
     live=status==='SUBSCRIBED'
     indicator(live?'Live':'Syncing')
     visibility();if(live)pull()
