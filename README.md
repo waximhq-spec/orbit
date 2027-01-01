@@ -17,3 +17,13 @@ Run npm ci and npm run build with Node.js installed. Edit files in src and commi
 Starting with Orbit 1.2, Settings offers a manual update check. On opening or resuming, the Android app checks GitHub at most once every six hours after a successful check. Later postpones the same version for 24 hours.
 
 For native updates, increment the Android version code, set a newer numeric version name, and sign using the original signing key. Publish a stable GitHub Release marked latest with a tag matching the version name prefixed by v (for example v1.3) and one signed asset named Orbit.apk. The updater checks the release SHA-256 digest, package name, signer and version before handing installation to Android. Keep signing credentials and private links outside this repository.
+
+## Orbit 1.4
+
+Hold Send ping for a heartbeat. Tap your card to choose a mood or a four-hour activity. Presence uses Supabase Realtime and can be hidden from Settings. The globe models sunlight and the profile sky uses weather observations and the current lunar phase.
+
+Together includes shared dates, signals, postcards, the love jar, photo prompts, drawing, games, a shared pet, and audio/video rooms. Use direct HTTPS media files that both partners have permission to play. Each person joins before playback. Play, pause and seek events are shared. The host of the selected file receives media requests. Synchronization is approximate.
+
+Memories includes the daily photo diary, scrapbook, On This Day, time capsules and yearly recap. Anniversary letters open at midnight in Kashmir. Daily photo reminders are opt-in on Android and delivery can vary with battery settings. Add the two Orbit widgets through your Android launcher. Widgets and lock-screen notifications may display shared content.
+
+Sunlight and moon calculations use SunCalc (BSD-2-Clause, license included in the generated page).

@@ -37,6 +37,7 @@ function merge(batch,initial=false){
   if((rows.get(row.k)?.rev||0)>=row.rev)continue
   rows.set(row.k,row)
   if(row.k==='room')continue
+  if(row.k.startsWith('signal')&&initial){state[row.k]=row.val;continue}
   if(row.k.startsWith('ping')){
    if(!initial&&row.k!=='ping'+me&&Date.now()-row.val<20000)ping(1-me)
    continue
@@ -93,7 +94,7 @@ function publish(key,value){
    const saved=await request('orbit',writes)
    for(const row of saved){
     rows.set(row.k,JSON.parse(JSON.stringify(row)))
-    if(row.k==='ping'+me||row.k==='status'+me){
+    if(row.k==='ping'+me||row.k==='status'+me||row.k==='signal'+me||row.k==='postcard'+me){
      fetch(endpoint+'/functions/v1/orbit-notify',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:apiKey,'x-orbit':access},body:JSON.stringify({k:row.k,rev:row.rev})})
       .then(r=>{if(!r.ok)msg('Saved, but notification delivery failed.')})
       .catch(()=>msg('Notification unavailable. Check your connection.'))
@@ -129,17 +130,17 @@ async function connect(){
   offerLocation()
   client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
   channel=client.channel('orbit-'+room.val)
-  channel.on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
+  channel.on('presence',{event:'sync'},showPresence).on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
     live=status==='SUBSCRIBED'
     indicator(live?'Live':'Syncing')
-    if(live)pull()
+    visibility();if(live)pull()
   })
  }catch{indicator('Reconnecting');setTimeout(connect,6000)}
 }
 function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
- modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
- if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);$('#unlink').onclick=unlink
+ modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Pings &amp; mood notifications</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box>@Eye '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box>@Clock Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
+ $('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);$('#unlink').onclick=unlink
 }
 function startSync(){
  if(!access)return
