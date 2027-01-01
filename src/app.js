@@ -5,28 +5,24 @@ let me=+sessionStorage.orbitSide||0, state=access?{}:JSON.parse(localStorage.orb
 function msg(m){let t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tid);tid=setTimeout(()=>t.hidden=true,3500)}
 function modal(title,html){$('h2').textContent=title;content.innerHTML=html;dlg.showModal();dlg.scrollTop=0}
 $('#close').onclick=()=>dlg.close()
-function stars(){
-let c=$('#stars'),x=c.getContext('2d'),w=c.width=c.offsetParent.clientWidth*2,h=c.height=c.offsetParent.clientHeight*2
-let seed=498;function r(){seed=seed*16807%2147483647;return seed/2147483647}
-for(let i=0;i<w*h/700;i++){let a=r()*w,b=i%2?r()*h:h*(.83-.65*a/w+(r()+r()+r()-1.5)*.36),s=r()**5*1.95+.48
-x.fillStyle=i%3?'#dedaff':'#97bfff';x.globalAlpha=r()*.72+.1;x.beginPath();x.arc(a,b,s,0,7);x.fill()
-if(s>2.25&&i%4==0){let g=x.createRadialGradient(a,b,0,a,b,16);g.addColorStop(0,'#c9dbff');g.addColorStop(1,'#8273ff00');x.fillStyle=g;x.fillRect(a-16,b-16,32,32);x.fillRect(a-9,b-.6,18,1.2);x.fillRect(a-.6,b-9,1.2,18)}
-}}
-onresize=stars;stars()
 async function load(src){let i=new Image;i.src=src;await i.decode();let c=document.createElement('canvas');c.width=2048;c.height=1024;let x=c.getContext('2d');x.drawImage(i,0,0,2048,1024);return x.getImageData(0,0,2048,1024).data}
-Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;render()})
+Promise.all(['DAY','CLOUD'].map(load)).then(t=>{tex=t;render()})
 function render(fast=false){
 if(!tex)return
 let n=fast?360:min(1250,Math.ceil(world.clientWidth*2*zoom)),ctx=earth.getContext('2d');earth.width=earth.height=n
-let im=ctx.createImageData(n,n),data=im.data,[day,night,cloud]=tex,c=cos(lat),s=sin(lat)
+let im=ctx.createImageData(n,n),data=im.data,[day,cloud]=tex,c=cos(lat),s=sin(lat)
 for(let j=0;j<n;j++){let y=1-(2*j+1)/n
 for(let i=0;i<n;i++){
 let x=(2*i+1)/n-1,z=1-x*x-y*y;if(z<0)continue;z=sqrt(z)
 let u=(1024+(lon+atan2(x,z*c-y*s))*325.949)|0,v=(512-asin(min(1,max(-1,y*c+z*s)))*325.949)|0,k=(min(1023,v)*2048+(u&2047))*4,o=(j*n+i)*4
-let light=max(0,.24+.32*y-.19*x),rim=(1-z)**3,air=(1-z)**10,city=(night[k]/255)**.74*(1.22-light*.52),cl=(cloud[k]*cloud[k+3]/255)*(.14+light*.54)
-data[o]=day[k]*light*.81+city*339+rim*66+air*65+cl+4
-data[o+1]=day[k+1]*light*.98+city*208+rim*116+air*77+cl*1.12+9
-data[o+2]=day[k+2]*(light+.2)+city*95+rim*221+air*75+cl*1.44+24+light*30
+const light=.59+.29*z+.14*y-.12*x
+const land=min(1,max(0,(day[k]+day[k+1]-day[k+2]+25)/74))
+const haze=cloud[k]*cloud[k+3]/255*.33
+const rim=(1-z)**3
+const relief=land*(day[k+1]-80)*.35
+data[o]=(37+land*146+relief)*light+24+rim*88+haze
+data[o+1]=(137+land*69+relief)*light+33+rim*80+haze
+data[o+2]=(190+land*18+relief)*light+48+rim*67+haze
 data[o+3]=255
 }}
 ctx.putImageData(im,0,0);route()
@@ -36,9 +32,9 @@ function route(progress=-1,from=0){
 let [a,b]=people.map(project),angle=acos(max(-1,min(1,a.reduce((s,x,i)=>s+x*b[i],0))))
 $('#km').textContent=Math.round(6371*angle).toLocaleString('en-US')+' km apart'
 ;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*50+'%';p.style.top=50-y*50+'%';p.style.display=z>0?'':'none';p.firstChild.textContent=people[i].name})
-let g=line;g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
+let g=line;g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#0668ac');grad.addColorStop(.53,'#1686d6');grad.addColorStop(1,'#0668ac')
 function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*(a[0]*(1-t)+b[0]*t),750-500*(a[1]*(1-t)+b[1]*t+h)]}
-if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor='#cf90ff';g.shadowBlur=19;g.lineWidth=6;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke()
+if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor='#fff';g.shadowBlur=3;g.lineWidth=5;g.stroke();g.shadowColor='#0077bc';g.shadowBlur=13
 if(progress>=0){for(let i=18;i>=0;i--){let t=progress-i*.007;if(t<0)continue;g.beginPath();g.arc(...pt(from?1-t:t),14-i*.7,0,7);g.fillStyle='rgba(255,250,255,'+(1-i/19)+')';g.fill()}}}
 }
 function center(){lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;render()}
@@ -145,3 +141,4 @@ $('#mem').onclick=memories
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})
 
 startSync()
+
