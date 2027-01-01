@@ -86,8 +86,7 @@ function locationUI(){
  }
 }
 const points=new Map()
-let pinch=0,moveFrame,finishFrame,flight
-const clampZoom=z=>min(5,max(1,z))
+let moveFrame,finishFrame,flight
 function focusCity(i){finishReunion();
  stopDrift()
  cancelAnimationFrame(flight)
@@ -105,20 +104,17 @@ function fastDraw(){
  if(!moveFrame)moveFrame=requestAnimationFrame(()=>{moveFrame=0;render(true)})
  clearTimeout(finishFrame);finishFrame=setTimeout(()=>render(),160)
 }
-function span(){const [a,b]=[...points.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
 world.onpointerdown=e=>{
  stopDrift();cancelAnimationFrame(flight);world.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])
- if(points.size===2)pinch=span()/zoom
 }
 world.onpointermove=e=>{
  const before=points.get(e.pointerId);if(!before)return
  points.set(e.pointerId,[e.clientX,e.clientY])
- if(points.size===2&&pinch)zoom=clampZoom(span()/pinch)
- else{let f=2/world.clientWidth/zoom;lon-=(e.clientX-before[0])*f;lat=min(1.56,max(-1.56,lat+(e.clientY-before[1])*f))}
+ if(points.size!==1)return
+ {let f=2/world.clientWidth/zoom;lon-=(e.clientX-before[0])*f;lat=min(1.56,max(-1.56,lat+(e.clientY-before[1])*f))}
  fastDraw()
 }
 world.onlostpointercapture=e=>{points.delete(e.pointerId);if(!points.size){fastDraw();holdGlobe(3500)}}
-world.onwheel=e=>{e.preventDefault();cancelAnimationFrame(flight);zoom=clampZoom(zoom*Math.exp(-e.deltaY*.002));fastDraw();holdGlobe(3500)}
 pins.forEach((pin,i)=>{pin.onclick=e=>{e.stopPropagation();focusCity(i)}})
 function historyStats(start,now){
  const offset=19800000,day=86400000
@@ -215,15 +211,15 @@ function together(){
  action('signals','@HeartPulse','Little signals','Heartbeat, goodnight and more')+
  action('jar','@Mail','Love jar','Leave a note or pick one')+
  action('plan','@CalendarDays','Our calendar','Plan a date or your next meeting')+
- action('games','@Gamepad2','Game night','Quizzes, drawing, date roulette and more')+
  action('post','@Send','Home screen','Postcards, handwriting and widget style')+
  action('draw','@PencilLine','Draw together','Open your shared canvas')+
  action('wish','@ListChecks','Our wishlist',(state.wishes||[]).filter(x=>!x.done).length+' plans left to try')+
  action('song','@Music','Listen & watch','Music, video and now playing')+
  action('note','@Camera','New memory','Save a photo or note'))
- $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;$('#games').onclick=games;if($('#storyEntry'))$('#storyEntry').onclick=story;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
+ $('#q').onclick=question;$('#draw').onclick=draw;$('#wish').onclick=wishlist;$('#note').onclick=addMoment;$('#song').onclick=mediaHub;if($('#storyEntry'))$('#storyEntry').onclick=story;$('#just').onclick=inbox;$('#post').onclick=screens;$('#jar').onclick=loveJar;$('#plan').onclick=plans;$('#signals').onclick=signalsSheet;$('#photo').onclick=()=>daily()
 }
 $('#together').onclick=together
+$('#games').onclick=games
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
 function question(){
 let day=Math.floor(Date.now()/86400000),q=prompts[day%7],k='answer'+day+'-',a=state[k+me],b=state[k+(1-me)]

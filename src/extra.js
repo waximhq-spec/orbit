@@ -145,7 +145,7 @@ function plans(){
  all('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('Remove this event for both of you?')){save(events[b.dataset.remove].key,null);plans()}})
 }
 function games(){
- sheet('Game night',actionRow('tic','@Grid3X3','Tic-tac-toe','Take turns on the same board')+actionRow('rather','@Shuffle','Would you rather?','Compare your picks')+actionRow('know','@Heart','How well do you know me?','Guess each other’s favorites')+actionRow('rps','@Hand','Rock, paper, scissors','Play ten rounds a day')+actionRow('guess','@Pencil','Draw & guess','One draws, one guesses')+actionRow('dateWheel','@Sparkles','Date roulette','Pick an activity together')+actionRow('challenge','@Camera','Daily challenge','Trade photos from your day'))
+ modal('Games',actionRow('tic','@Grid3X3','Tic-tac-toe','Take turns on the same board')+actionRow('rather','@Shuffle','Would you rather?','Compare your picks')+actionRow('know','@Heart','How well do you know me?','Guess each other’s favorites')+actionRow('rps','@Hand','Rock, paper, scissors','Play ten rounds a day')+actionRow('guess','@Pencil','Draw & guess','One draws, one guesses')+actionRow('dateWheel','@Sparkles','Date roulette','Pick an activity together')+actionRow('challenge','@Camera','Daily challenge','Trade photos from your day'))
  $('#tic').onclick=board;$('#rather').onclick=()=>quiz(false);$('#know').onclick=()=>quiz(true);$('#rps').onclick=()=>rps();$('#guess').onclick=guessDraw;$('#dateWheel').onclick=roulette;$('#challenge').onclick=()=>daily(games)
 }
 function board(){

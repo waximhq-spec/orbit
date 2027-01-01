@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • Our world</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Orbit • Our world</title>
 <style>
 @font-face{font-family:M;src:url(data:font/woff2;base64,FONT)}
 *{box-sizing:border-box}body{margin:0;color:#fbfaff;background:#050612;font:15px M,sans-serif;--pink:#ff97c3;--blue:#89caff}button,input,textarea,select{color:inherit;font:inherit}button{border:0;background:none;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:.2s}button:hover{filter:brightness(1.2);background-color:#ffffff12}svg{width:19px;height:19px;flex:none;vertical-align:middle}main{height:100svh;min-height:590px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 54% 44%,#16163988,transparent 65%),linear-gradient(145deg,#060711,#0a0a1e 55%,#060611)}
@@ -27,7 +27,10 @@ dialog{color:white;border-radius:26px;background:#141528;width:min(92vw,470px);p
 #mode[data-live=yes]{color:#8deacd}#mode[data-live=no]{color:#ffda9f}
 @media(max-width:740px){#mode[data-live]{font-size:10px;display:flex;flex-direction:column;max-width:82px;left:1%;bottom:2%;gap:3px}#mode[data-live=no]{font-size:9px}}
 /* Phone layout and shared sheets */
-button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html,body,dialog,button{touch-action:pan-x pan-y}
+@media(max-width:740px){input,textarea,select{font-size:16px}}
+@media(min-width:741px) and (max-width:960px){nav button{font-size:13px;padding:10px 9px;gap:5px}nav svg{width:16px}}
+button{transition:color .2s,background-color .2s,filter .2s;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px solid #b7cfff;outline-offset:3px}
 #mode{display:flex;align-items:center;gap:6px}
 #mode[data-live=yes] svg{display:none}
@@ -185,7 +188,7 @@ dialog[open]{animation:enter .18s ease-out}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
-<nav><button id=home>@Globe Globe</button><button id=together>@Heart Together</button><button id=mem>@Images Memories</button></nav><div class=tools><button id=loc class=round title="Use my location">@LocateFixed</button><button class=round id=settings title="Settings">@Settings</button></div></header>
+<nav><button id=home>@Globe Globe</button><button id=together>@Heart Together</button><button id=games>@Gamepad2 Games</button><button id=mem>@Images Memories</button></nav><div class=tools><button id=loc class=round title="Use my location">@LocateFixed</button><button class=round id=settings title="Settings">@Settings</button></div></header>
 <button hidden id=milestones><span id=since></span><strong id=elapsed></strong><span id=holidays></span><span id=meeting></span></button><div id=world><canvas id=earth></canvas><canvas id=line width=1 height=1></canvas><div class="pin a"><span></span></div><div class="pin b"><span></span></div></div>
 <button class="card a"></button><button class="card b"></button>
 <footer><div class="distance row">@Heart <span id=km></span></div><button id=ping class=primary>@Radio Send ping</button></footer>

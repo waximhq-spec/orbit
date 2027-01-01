@@ -4,7 +4,7 @@ lunar.id='moon';lunar.width=lunar.height=128;lunar.setAttribute('role','img')
 world.before(lunar)
 let skySeconds=0, reunionStart=-10, lastReunion=-Infinity, lunarMap, moonHour=-1, boost=0
 const canMove=()=>moving&&!reducedMotion.matches
-const lens=()=>zoom*(1+.16*boost)
+const lens=()=>zoom
 function joinOrbit(){
  if(!canMove()||performance.now()-lastReunion<45000||zoom>1||points.size)return
  lastReunion=performance.now()
