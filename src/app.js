@@ -152,10 +152,6 @@ if(bus)bus.onmessage=e=>receive(e.data)
 $('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
 function update(k='loc'){inboxBadge();if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}cardsUI();if(dlg.open&&$('#pad')&&k==='lines')paint();if(dlg.open&&$('#question')&&k.startsWith('answer')&&(k.endsWith(me)||!$('textarea')))question()}
 function keyFor(p){return p.lat+','+p.lon}
-async function forecast(p){
-let key=keyFor(p);if(weather[key])return
-try{let res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,weather_code,is_day',{signal:AbortSignal.timeout(8500)}),{current:w}=await res.json(),n=w.weather_code
-weather[key]=[Math.round(w.temperature_2m)+'°C · '+(n===0?'Clear':n<4?'Cloudy':n<50?'Fog':n<68?'Rain':n<80?'Snow':n<85?'Showers':n<90?'Snow':'Storm'),n===0?w.is_day?'@Sun':'@Moon':n<50?'@Cloud':'@CloudRain',n];cardsUI()}catch{weather[key]=null;cardsUI()}}
 const clocks=new Map()
 function tick(){
  if(document.hidden)return
@@ -171,10 +167,10 @@ function tick(){
 }
 function cardsUI(){people.forEach((p,i)=>{
 let [time,ap]=new Date().toLocaleTimeString('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',hour12:true}).split(' '),w=weather[keyFor(p)],mine=i===me,h=+new Date().toLocaleString('en-GB',{timeZone:p.tz,hour:'2-digit',hourCycle:'h23'}),night=h<6||h>=18
-cards[i].innerHTML='<div class="row between who'+(mine?'':' theirName')+'"><div class=row><i class=dot></i>'+(mine?'You':byName(i))+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'@MoonStar':'@Sun')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'@Cloud '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'@SmilePlus':'@Heart')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
-cards[i].onclick=()=>profile(i)
+cards[i].innerHTML='<div class="row between who'+(mine?'':' theirName')+'"><div class=row><i class=dot></i>'+(mine?'You':byName(i))+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'@MoonStar':'@Sun')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w.icon+(staleWeather(w)?'Last · ':'' )+w.label:'@Cloud '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'@SmilePlus':'@Heart')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
+weatherPin(i,w);cards[i].onclick=()=>profile(i)
 });tick()}
-setInterval(tick,1000);setInterval(cardsUI,60000);setInterval(()=>{weather={};people.forEach(forecast)},900000)
+setInterval(tick,1000);setInterval(cardsUI,60000);
 
 const moods=['😊 Happy','🥰 Loved','🤩 Excited','😌 Calm','😴 Sleepy','🥺 Missing you','😐 Okay','😔 Sad','😠 Mad','😰 Anxious','😫 Stressed','🤒 Sick']
 function selectedMood(i){
@@ -184,7 +180,7 @@ function selectedMood(i){
 function profile(i){
  const p=people[i],current=selectedMood(i)
  const picker='<button id=act class=box>@Activity '+(activity(me)||'Set an activity')+'</button><strong>How are you feeling?</strong><div class="moods '+(i?'b':'a')+'">'+moods.map((m,n)=>'<button data-mood="'+n+'" aria-pressed="'+(current===m)+'"><span>'+m.split(' ')[0]+'</span>'+m.slice(m.indexOf(' ')+1)+'</button>').join('')+'</div>'+(current?'<button id="clearMood">Clear mood</button>':'')+'<button class=soft id=geo>@LocateFixed Location</button>'
- modal(p.name,'<p data-profile='+i+'>'+esc(p.tz.replace('_',' '))+'</p>'+sky(i)+'<button class=box id=focusCity>@ZoomIn Zoom to '+esc(p.name)+'</button>'+(i===me?picker:'<p>'+activity(i)+'</p><p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
+ modal(p.name,'<p data-profile='+i+'>'+esc(p.tz.replace('_',' '))+'</p><div id=localSky data-city='+i+'>'+sky(i)+'</div><button class=box id=focusCity>@ZoomIn Zoom to '+esc(p.name)+'</button>'+(i===me?picker:'<p>'+activity(i)+'</p><p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
  $('#focusCity').onclick=()=>{dlg.close();focusCity(i)}
  if(i===me){
   $('#act').onclick=activities;function choose(value){if(save('status'+i,value)!==false)dlg.close()}

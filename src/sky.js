@@ -45,24 +45,29 @@ function scatter(){
   main.appendChild(s)
  }
 }
+// Earth-fixed direction of the Moon, using equatorial coordinates of date.
+function sublunar(date){
+ const v=Astro.RotateVector(Astro.Rotation_EQJ_EQD(date),Astro.GeoMoon(date))
+ const eq=Astro.EquatorFromVector(v)
+ return {lat:eq.dec,lon:((eq.ra-Astro.SiderealTime(date))*15+540)%360-180,km:eq.dist*149597870.7}
+}
+let moonSecond=-1,moonPoint
 function positionMoon(){
+ if(!lunarMap||!Number.isFinite(lat)||!Number.isFinite(lon)||zoom>1.01){lunar.hidden=true;return}
+ const second=Math.floor(Date.now()/1000)
+ if(moonSecond!==second){moonSecond=second;moonPoint=sublunar(new Date())}
+ // Anchor to the chosen camera center. Idle Earth sway shouldn't move the Moon.
+ const a=moonPoint.lat*D,b=moonPoint.lon*D-(points.size?lon:baseLon),tilt=points.size?lat:baseLat
+ const x=cos(a)*sin(b),y=sin(a)*cos(tilt)-cos(a)*cos(b)*sin(tilt),z=sin(a)*sin(tilt)+cos(a)*cos(b)*cos(tilt)
  const r=world.getBoundingClientRect(),root=$('main').getBoundingClientRect()
- const size=max(20,min(54,r.width*.108))
- const angle=-.78-skySeconds*2*Math.PI/108
- const x=.553*cos(angle),y=.411*sin(angle)
+ // Compress orbital distance to fit the display. Earth occludes the far side.
+ const radius=.58*r.width*moonPoint.km/384400
+ const size=max(16,min(52,r.width*.098)),mx=r.left+r.width/2+radius*x,my=r.top+r.height/2-radius*y
+ lunar.hidden=z<0&&Math.hypot(radius*x,radius*y)<(r.width-size)/2
  lunar.style.width=lunar.style.height=size+'px'
- lunar.style.transform='translate3d('+(r.left-root.left+r.width*(.5+x)-size/2)+'px,'+(r.top-root.top+r.height*(.5+y)-size/2)+'px,0) scale('+(1-.13*sin(angle))+')'
- lunar.style.zIndex=y<0?'1':'0'
- lunar.hidden=zoom>1.01||!lunarMap
- // Keep city names readable if a manual rotation brings them near the lunar path.
- if(!lunar.hidden&&y<0){
-  const mx=r.left+r.width*(.5+x),my=r.top+r.height*(.5+y)
-  lunar.style.opacity=pins.some(pin=>{
-   const b=pin.firstChild.getBoundingClientRect()
-   return b.width&&Math.hypot(max(0,b.left-mx,mx-b.right),max(0,b.top-my,my-b.bottom))<size*.63
-  })?'0':'1'
- }else lunar.style.opacity='1'
- if(lunarMap&&moonHour!==Math.floor(Date.now()/3600000))paintMoon()
+ lunar.style.transform='translate3d('+(mx-root.left-size/2)+'px,'+(my-root.top-size/2)+'px,0)'
+ lunar.style.zIndex=z<0?'0':'1'
+ if(moonHour!==Math.floor(second/3600))paintMoon()
 }
 async function loadMoon(){
  const image=new Image()

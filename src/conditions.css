@@ -1,0 +1,27 @@
+#localSky{display:grid;gap:10px}
+.skyReadings{display:flex;justify-content:space-between;gap:4px}
+.skyReadings span{display:grid;gap:4px;font-size:11px;color:#b2b8d5}
+.skyReadings strong{font-size:14px;color:#f3f6ff}
+.moonReading{display:flex;align-items:center;gap:9px;font-size:13px;color:#e3e6ff}
+.moonReading>span{font-size:24px}
+.cloudLayer{position:absolute;inset:-10px;background:radial-gradient(ellipse at 28% 10%,#c3cadf 0%,transparent 56%),radial-gradient(ellipse at 70% 40%,#818ba7,transparent 65%),linear-gradient(#8490a4,#303a58);filter:blur(5px)}
+.night .cloudLayer{filter:brightness(.52) blur(5px)}
+.sky.fog{background:linear-gradient(#89909f,#636d85)}
+.sky.storm{background:linear-gradient(#333651,#555869)}
+.pinWeather{position:absolute;top:-30px;right:11px;display:grid;place-items:center;filter:drop-shadow(0 1px 3px #000);pointer-events:none}
+.pin.b .pinWeather{right:auto;left:11px}
+.pinWeather svg{width:18px;height:18px;fill:#8294b8;stroke:#fff;stroke-width:1.6}
+.pinWeather.rain:after,.pinWeather.storm:after,.pinWeather.snow:after{content:"";position:absolute;top:90%;width:1px;height:4px;box-shadow:5px -2px #cff,-4px 0 #9cf;background:#fff;transform:rotate(20deg)}
+.pinWeather.snow:after{width:2px;height:2px;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){main:not(.stillSky) .pinWeather:after{animation:localRain 1.3s linear infinite}}
+@keyframes localRain{from{opacity:.96}to{translate:-3px 8px;opacity:0}}
+
+
+
+.moonReading small{display:block;margin-top:4px}
+.sky.night{background:radial-gradient(1px 1px at 24% 25%,#ffffffcc,transparent) 0 0/59px 31px,radial-gradient(1px 1px at 70% 40%,#ffffff99,transparent) 0 0/47px 49px,linear-gradient(150deg,#090e2a,#3b4878)}
+.sky .cloudLayer{inset:-4px;filter:blur(1.5px);background:var(--cloudArt) center/cover,linear-gradient(165deg,#7888a7aa,#62799c55)}
+.sky.night .cloudLayer{filter:blur(1.5px) brightness(.62)}
+.sky strong{font-size:15px}
+@media(prefers-reduced-motion:no-preference){.sky .cloudLayer{animation:skyFlow 35s linear infinite}}
+@keyframes skyFlow{to{background-position:85% center}}

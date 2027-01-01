@@ -1,1 +1,1 @@
-{"name":"orbit","private":true,"scripts":{"build":"cd src && node build.cjs"},"devDependencies":{"@fontsource-variable/manrope":"6.0.1","esbuild":"0.28.2","lucide":"1.98.0"},"dependencies":{"@supabase/realtime-js":"2.121.0","suncalc":"1.9.0"}}
+{"name":"orbit","private":true,"scripts":{"build":"cd src && node build.cjs"},"devDependencies":{"@fontsource-variable/manrope":"6.0.1","esbuild":"0.28.2","lucide":"1.98.0"},"dependencies":{"@supabase/realtime-js":"2.121.0","astronomy-engine":"2.1.19","suncalc":"1.9.0"}}

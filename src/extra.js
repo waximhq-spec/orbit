@@ -29,13 +29,6 @@ function festival(){
  const date=new Date(Date.now()+19800000).toISOString().slice(0,10)
  return date.slice(5)===state.anniversary.slice(5)&&date>state.anniversary
 }
-function sky(i){
- const p=people[i],w=weather[keyFor(p)],date=new Date(),moon=SunCalc.getMoonIllumination(date)
- const phase=Math.round(moon.phase*8)%8,night=SunCalc.getPosition(date,p.lat,p.lon).altitude<0
- const code=w?.[2],kind=code>=71&&code<80||code===85||code===86?'snow':code>=50?'rain':code>0?'clouds':'clear'
- const bits=kind==='clear'?'':Array.from({length:kind==='clouds'?4:24},(_,n)=>`<b style="left:${(n*41)%98}%;top:${(n*37)%90}%;animation-delay:-${n*.29}s">${kind==='clouds'?'☁':kind==='snow'?'❄':'╱'}</b>`).join('')
- return `<div class="sky ${night?'night':''} ${kind}"><em>${night?Array.from('🌑🌒🌓🌔🌕🌖🌗🌘')[phase]:'☀'}</em>${bits}<strong>${esc(w?.[0]||localTime(Date.now(),i))}</strong></div><small>${['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'][phase]} · ${Math.round(moon.fraction*100)}% lit</small>`
-}
 let partnerHere=false
 function showPresence(){
  const was=partnerHere
