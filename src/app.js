@@ -19,12 +19,12 @@ for(let i=0;i<w*h/700;i++){let a=r()*w,b=i%2?r()*h:h*(.83-.65*a/w+(r()+r()+r()-1
 x.fillStyle=i%3?'#dedaff':'#97bfff';x.globalAlpha=r()*.72+.1;x.beginPath();x.arc(a,b,s,0,7);x.fill()
 if(s>2.25&&i%4==0){let g=x.createRadialGradient(a,b,0,a,b,16);g.addColorStop(0,'#c9dbff');g.addColorStop(1,'#8273ff00');x.fillStyle=g;x.fillRect(a-16,b-16,32,32);x.fillRect(a-9,b-.6,18,1.2);x.fillRect(a-.6,b-9,1.2,18)}
 }}
-onresize=stars;stars()
+onresize=()=>{stars();if(tex)render()};stars()
 async function load(src){let i=new Image;i.src=src;await i.decode();let c=document.createElement('canvas');c.width=2048;c.height=1024;let x=c.getContext('2d');x.drawImage(i,0,0,2048,1024);return x.getImageData(0,0,2048,1024).data}
-Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;render()})
+Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;try{gpuDraw=globeGPU()}catch{}render();holdGlobe(250)})
 function render(fast=false){
 if(!tex)return
-const sun=solar()
+const sun=solar();if(gpuDraw){gpuDraw(sun);route();return}
 let n=fast?360:min(1050,Math.ceil(world.clientWidth*2)),ctx=earth.getContext('2d');earth.width=earth.height=n
 let im=ctx.createImageData(n,n),data=im.data,[day,night,cloud]=tex,c=cos(lat),s=sin(lat)
 for(let j=0;j<n;j++){let y=(1-(2*j+1)/n)/zoom
@@ -42,14 +42,14 @@ ctx.putImageData(im,0,0);route()
 function project(p){let a=p.lat*D,b=p.lon*D-lon,f=cos(a)*cos(b);return [cos(a)*sin(b),sin(a)*cos(lat)-f*sin(lat),sin(a)*sin(lat)+f*cos(lat)]}
 function route(progress=-1,from=0){
 let [a,b]=people.map(project),angle=acos(max(-1,min(1,a.reduce((s,x,i)=>s+x*b[i],0))))
-$('#km').textContent=Math.round(6371*angle).toLocaleString('en-US')+' km apart'
-;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*zoom*50+'%';p.style.top=50-y*zoom*50+'%';p.style.display=z>0&&Math.hypot(x,y)*zoom<.995?'':'none';p.firstChild.textContent=people[i].name})
-let g=line;g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
+const distance=Math.round(6371*angle).toLocaleString('en-US')+' km apart';if($('#km').textContent!==distance)$('#km').textContent=distance
+;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*zoom*50+'%';p.style.top=50-y*zoom*50+'%';p.style.display=z>0&&Math.hypot(x,y)*zoom<.995?'':'none';if(p.firstChild.textContent!==people[i].name)p.firstChild.textContent=people[i].name})
+let g=line;const resolution=min(1500,Math.ceil(world.clientWidth*1.5*min(2,devicePixelRatio||1)));if(g.canvas.width!==resolution){g.canvas.width=g.canvas.height=resolution;g.setTransform(resolution/1500,0,0,resolution/1500,0,0)}g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
 function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*zoom*(a[0]*(1-t)+b[0]*t),750-500*zoom*(a[1]*(1-t)+b[1]*t+h)]}
 if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=festival()?"#ffd681":"#cf90ff";if(festival())g.strokeStyle="#ffda84";g.shadowBlur=partnerHere?32:15;g.lineWidth=partnerHere?9:5;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke()
 if(progress>=0){for(let i=18;i>=0;i--){let t=progress-i*.007;if(t<0)continue;g.beginPath();g.arc(...pt(from?1-t:t),14-i*.7,0,7);g.fillStyle='rgba(255,250,255,'+(1-i/19)+')';g.fill()}}}
 }
-function center(){cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;render()}
+function center(){cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;holdGlobe(350);render()}
 $('#reset').onclick=$('#home').onclick=center
 const cityIndex=CITYINDEX
 function nearestCity(y,x){
@@ -84,6 +84,7 @@ const points=new Map()
 let pinch=0,moveFrame,finishFrame,flight
 const clampZoom=z=>min(5,max(1,z))
 function focusCity(i){
+ stopDrift()
  cancelAnimationFrame(flight)
  const p=people[i],t=performance.now(),start=[lat,lon,zoom]
  const delta=atan2(sin(p.lon*D-lon),cos(p.lon*D-lon))
@@ -101,7 +102,7 @@ function fastDraw(){
 }
 function span(){const [a,b]=[...points.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
 world.onpointerdown=e=>{
- cancelAnimationFrame(flight);world.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])
+ stopDrift();cancelAnimationFrame(flight);world.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])
  if(points.size===2)pinch=span()/zoom
 }
 world.onpointermove=e=>{
@@ -111,8 +112,8 @@ world.onpointermove=e=>{
  else{let f=2/world.clientWidth/zoom;lon-=(e.clientX-before[0])*f;lat=min(1.56,max(-1.56,lat+(e.clientY-before[1])*f))}
  fastDraw()
 }
-world.onlostpointercapture=e=>{points.delete(e.pointerId);if(!points.size)fastDraw()}
-world.onwheel=e=>{e.preventDefault();cancelAnimationFrame(flight);zoom=clampZoom(zoom*Math.exp(-e.deltaY*.002));fastDraw()}
+world.onlostpointercapture=e=>{points.delete(e.pointerId);if(!points.size){fastDraw();holdGlobe(3500)}}
+world.onwheel=e=>{e.preventDefault();cancelAnimationFrame(flight);zoom=clampZoom(zoom*Math.exp(-e.deltaY*.002));fastDraw();holdGlobe(3500)}
 pins.forEach((pin,i)=>{pin.onclick=e=>{e.stopPropagation();focusCity(i)}})
 function historyStats(start,now){
  const offset=19800000,day=86400000
@@ -141,7 +142,7 @@ $('#milestones').onclick=()=>{if(festival())return celebrate();
  modal('Our anniversary','<div class=feature><span class=row>@Heart '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box>@TreePine '+h.christmas+' Christmases together</div><div class=box>@Sparkles '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p><button id=recapBtn class=box>@Heart Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate
 }
 
-function ping(from){center();cancelAnimationFrame(anim);let start=performance.now()
+function ping(from){center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
 function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
 const bus=access?null:new BroadcastChannel('orbit-local')
 function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
@@ -195,7 +196,7 @@ $('#loc').onclick=locationUI
 $('#settings').onclick=$('#mode').onclick=()=>{
 if(access)return syncSettings()
 modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or Tarlac link to sync across devices. Preview data stays in this browser.</p><div class=row>'+defaults.map((p,i)=>'<button class="'+(me===i?'primary':'soft')+'" data-id='+i+'>'+p.name+'</button>').join('')+'</div><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><p>Location updates only when you confirm a reading. Reset your marker to remove the saved reading.</p>')
-all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me)}
+all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption()}
 const prompts=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?']
 function together(){
  const day=Math.floor(Date.now()/86400000), k='answer'+day+'-'
