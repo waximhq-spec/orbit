@@ -132,8 +132,8 @@ function postcard(){
 
 
 function plans(){
- const events=items('plan:').sort((a,b)=>a.at-b.at)
- sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Date night</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan>@Plus Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event">@Trash2</button></div><small>${esc(x.kind)} · ${x.at>Date.now()?countdown(x.at):'Past'}<br>${bothTimes(x.at)}</small></div>`).join(''))
+ const events=items('plan:').filter(p=>!p.trip||p.at).sort((a,b)=>a.at-b.at)
+ sheet('Our calendar','<input id=planName maxlength=80 placeholder="Movie night, dinner, a visit…"><select id=planType><option>Date night</option><option>Meeting in person</option><option>Other</option></select><label>Time in '+esc(people[me].name)+'<input type=datetime-local id=planWhen></label><button class=primary id=addPlan>@Plus Add to calendar</button>'+events.map((x,i)=>`<div class=box><div class="row between"><strong>${esc(x.name)}</strong><button data-remove=${i} aria-label="Delete event">@Trash2</button></div><small>${esc(x.kind)} · ${x.trip?dateText(x.at):(x.at>Date.now()?countdown(x.at):'Past')+'<br>'+bothTimes(x.at)}</small></div>`).join(''))
  $('#addPlan').onclick=()=>{
   const name=$('#planName').value.trim(),kind=$('#planType').value,at=Date.parse($('#planWhen').value+(me?'+08:00':'+05:30'))
   if(!name||!(at>Date.now()))return info('Choose a name and a future time.')

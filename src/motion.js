@@ -116,11 +116,16 @@ function globeGPU(){
  canvas.id='movingEarth';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%'
  canvas.addEventListener('webglcontextlost',()=>{gpuDraw=null;canvas.remove();earth.hidden=false;render();resumeDrift()})
  earth.after(canvas);earth.hidden=true
- return light=>{
+ const draw=light=>{
   const size=Math.min(lite?460:850,Math.ceil(world.clientWidth*Math.min(lite?1.35:2,devicePixelRatio||1)))
   if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
-  gl.uniform1f(wind,(skySeconds/540)%1);gl.uniform4f(view,cos(lat),sin(lat),lon,lens())
+  gl.uniform1f(wind,satelliteTime?0:(skySeconds/540)%1);gl.uniform4f(view,cos(lat),sin(lat),lon,lens())
   gl.uniform3fv(sun,light)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
+ draw.updateClouds=()=>{
+  gl.activeTexture(gl.TEXTURE2)
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,texWidth,texHeight,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(tex[2].buffer))
+ }
+ return draw
 }

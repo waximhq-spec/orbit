@@ -28,10 +28,10 @@ if(s>2.25&&i%4==0){let g=x.createRadialGradient(a,b,0,a,b,16);g.addColorStop(0,'
 }}
 let resizeDelay;onresize=()=>{clearTimeout(resizeDelay);resizeDelay=setTimeout(()=>{stars();if(tex&&!dlg.open)render()},150)};stars()
 async function load(src){let i=new Image;i.src=src;await i.decode();let c=document.createElement('canvas');c.width=texWidth;c.height=texHeight;let x=c.getContext('2d');x.drawImage(i,0,0,texWidth,texHeight);const data=x.getImageData(0,0,texWidth,texHeight).data;c.width=c.height=1;return data}
-Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;try{gpuDraw=globeGPU()}catch{}render();holdGlobe(250)})
+Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;try{gpuDraw=globeGPU()}catch{}render();holdGlobe(250);refreshClouds()})
 function render(fast=false){
 if(!tex)return
-positionMoon();const scaleView=lens(),wind=Math.floor(skySeconds*texWidth/540)
+positionMoon();const scaleView=lens(),wind=satelliteTime?0:Math.floor(skySeconds*texWidth/540)
 const sun=solar();if(gpuDraw){gpuDraw(sun);route();return}
 let n=fast?(lite?164:232):min(lite?360:610,Math.ceil(world.clientWidth*(lite?1.2:1.65))),ctx=earth.getContext('2d')
 if(spherePixels?.width!==n){earth.width=earth.height=n;spherePixels=ctx.createImageData(n,n)}
@@ -88,41 +88,51 @@ function locationUI(){
    find.disabled=false
    if(!city){review.textContent='No nearby city found. Your marker is unchanged.';return}
    review.innerHTML='<button id=confirm class=box>@MapPin Share '+esc(city.name)+' city center</button>'
-   $('#confirm').onclick=()=>{if(save('loc'+i,city)!==false){dlg.close();focusCity(i)}}
+   $('#confirm').onclick=()=>{if(save('loc'+i,city)!==false){focusCity(i)}}
   },()=>{review.textContent='Location unavailable. Your marker is unchanged.';find.disabled=false},{timeout:16000,maximumAge:120000,enableHighAccuracy:false})
  }
 }
 const points=new Map()
 let moveFrame,finishFrame,flight
-function focusCity(i){finishReunion();
- stopDrift()
- cancelAnimationFrame(flight)
- const p=people[i],t=performance.now(),start=[lat,lon,zoom]
- const delta=atan2(sin(p.lon*D-lon),cos(p.lon*D-lon))
- function fly(now){
-  const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:min(1,(now-t)/440)
-  const u=f*f*(3-2*f)
-  lat=start[0]+(p.lat*D-start[0])*u;lon=start[1]+delta*u;zoom=start[2]+(4-start[2])*u;render(f<1)
-  if(f<1)flight=requestAnimationFrame(fly)
- }
- flight=requestAnimationFrame(fly)
-}
+function focusCity(i){openAtlas(people[i],12,()=>profile(i))}
 function fastDraw(){
  if(!moveFrame)moveFrame=requestAnimationFrame(()=>{moveFrame=0;render(true)})
  clearTimeout(finishFrame);finishFrame=setTimeout(()=>render(),160)
 }
+let mapTap,spread
 world.onpointerdown=e=>{
+ mapTap=points.size?null:{x:e.clientX,y:e.clientY,id:e.pointerId,pin:pins.indexOf(e.target.closest('.pin'))}
  stopDrift();cancelAnimationFrame(flight);world.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])
+ if(points.size===2){
+  const [[x,y],[u,v]]=points.values()
+  spread={distance:Math.hypot(x-u,y-v),point:globePoint((x+u)/2,(y+v)/2)}
+ }else spread=null
 }
 world.onpointermove=e=>{
+ if(mapTap&&Math.hypot(e.clientX-mapTap.x,e.clientY-mapTap.y)>7)mapTap=null
  const before=points.get(e.pointerId);if(!before)return
  points.set(e.pointerId,[e.clientX,e.clientY])
+ if(spread){
+  if(points.size===2){
+   const [[x,y],[u,v]]=points.values()
+   spread.ready=Math.hypot(x-u,y-v)>spread.distance+36
+  }
+  return
+ }
  if(points.size!==1)return
  {let f=2/world.clientWidth/zoom;lon-=(e.clientX-before[0])*f;lat=min(1.56,max(-1.56,lat+(e.clientY-before[1])*f))}
  fastDraw()
 }
-world.onlostpointercapture=e=>{points.delete(e.pointerId);if(!points.size){fastDraw();holdGlobe(3500)}}
-pins.forEach((pin,i)=>{pin.onclick=e=>{e.stopPropagation();focusCity(i)}})
+world.onpointerup=e=>{
+ if(spread?.ready&&spread.point&&points.size===1)openAtlas(spread.point,6)
+ if(!mapTap||mapTap.id!==e.pointerId)return
+ const tap=mapTap;mapTap=null
+ if(tap.pin>=0){openAtlas(people[tap.pin],12);return}
+ const p=globePoint(tap.x,tap.y)
+ if(p)openAtlas(p,5)
+}
+world.onpointercancel=()=>{mapTap=spread=null}
+world.onlostpointercapture=e=>{points.delete(e.pointerId);if(!points.size){spread=null;fastDraw();holdGlobe(3500)}}
 function historyStats(start,now){
  const offset=19800000,day=86400000
  const [year,month,date]=start.split('-').map(Number)
@@ -194,8 +204,8 @@ function selectedMood(i){
 function profile(i){
  const p=people[i],current=selectedMood(i)
  const picker='<button id=act class=box>@Activity '+(activity(me)||'Set an activity')+'</button><strong>How are you feeling?</strong><div class="moods '+(i?'b':'a')+'">'+moods.map((m,n)=>'<button data-mood="'+n+'" aria-pressed="'+(current===m)+'"><span>'+m.split(' ')[0]+'</span>'+m.slice(m.indexOf(' ')+1)+'</button>').join('')+'</div>'+(current?'<button id="clearMood">Clear mood</button>':'')+'<button class=soft id=geo>@LocateFixed Location</button>'
- modal(p.name,'<p data-profile='+i+'>'+esc(p.tz.replace('_',' '))+'</p><div id=localSky data-city='+i+'>'+sky(i)+'</div><button class=box id=focusCity>@ZoomIn Zoom to '+esc(p.name)+'</button>'+(i===me?picker:'<p>'+activity(i)+'</p><p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
- $('#focusCity').onclick=()=>{dlg.close();focusCity(i)}
+ modal(p.name,'<p data-profile='+i+'>'+esc(p.tz.replace('_',' '))+'</p><div id=localSky data-city='+i+'>'+sky(i)+'</div><button class=box id=focusCity>@Map Open street map · '+esc(p.name)+'</button>'+(i===me?picker:'<p>'+activity(i)+'</p><p>'+esc(current||'No status shared yet.')+'</p><button class=primary id=send>@Radio Send ping</button>')+'<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>')
+ $('#focusCity').onclick=()=>focusCity(i)
  if(i===me){
   $('#act').onclick=activities;function choose(value){if(save('status'+i,value)!==false)dlg.close()}
   all('[data-mood]').forEach(b=>b.onclick=()=>choose(moods[b.dataset.mood]))

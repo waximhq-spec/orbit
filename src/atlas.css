@@ -1,0 +1,29 @@
+#explore{border-radius:16px;padding:5px 0;cursor:pointer;pointer-events:auto;z-index:1;position:relative;justify-self:center}
+#explore:before,#explore:after{width:20px}
+#explore svg:last-child{width:14px;color:#96ccff}
+#explore svg:first-child{color:#b6d9ff}
+#atlasFrame{position:relative;isolation:isolate;overflow:hidden;border-radius:17px}
+#atlas{height:clamp(225px,40dvh,420px);width:100%;background:#2c3547;color:#101023;touch-action:none}
+#atlas img{max-width:none;border-radius:0}
+#atlas .leaflet-control-attribution{font-size:10px;line-height:1.6;background:#fffffff2;color:#152442}
+#atlas .leaflet-control-attribution a{color:#164e72}
+#atlas .leaflet-control-zoom a{width:38px;height:38px;line-height:38px;color:#17233b}
+#aim{position:absolute;left:50%;top:50%;width:21px;height:21px;border:3px solid white;background:#354d94;border-radius:50% 50% 50% 0;box-shadow:0 1px 6px #141925bb;transform:translate(-50%,-120%) rotate(-45deg);z-index:500;pointer-events:none}
+#aim:after{content:"";position:absolute;background:white;border-radius:50%;inset:5px}
+.atlasTools{display:flex;gap:5px;justify-content:space-between;align-items:center}
+.atlasTools button{border-radius:13px;min-height:41px;padding:8px 10px;font-size:13px;color:#dfddfa;background:#252742;gap:5px;flex:1}
+.atlasTools button[aria-pressed=true]{background:#b9deff;color:#14243c}
+.atlasTools button:last-child{color:#ffc7dc}
+.atlasTools svg{width:15px}
+#radarInfo:empty,#mapFailure:empty{display:none}
+#mapFailure{color:#ffc594}
+#spotCoords,.satCredit small{display:block;margin-top:4px}
+#tripsList{width:auto}
+#moonLocal{display:grid;gap:9px;line-height:1.6}
+#content #moonLocal strong{font-size:13px;color:#d2e9ff}
+#content .sharedSky{background:radial-gradient(circle at 90% 20%,#514376,transparent 44%),linear-gradient(145deg,#202d52,#151932)}
+#content .sharedSky small{color:#cccde9}
+.satCredit{font-size:13px;color:#c4c5dd}
+#radarInfo a,.satCredit a{color:#addcff}
+@media(max-width:365px){.atlasTools button{padding:6px;font-size:12px}.atlasTools svg{display:none}#explore:before,#explore:after{display:none}}
+

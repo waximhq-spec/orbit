@@ -34,11 +34,12 @@ function together(){
    actionRow('draw','@PenLine','Draw together','Share a live canvas')+
    actionRow('song','@Headphones','Listen & watch','Music, movies and now playing')+
    groupTitle('Make plans')+
+   actionRow('trips','@MapPinned','Our trips','Places to visit together')+
    actionRow('plan','@CalendarDays','Calendar','Plan a date or a visit')+
    actionRow('wish','@ListChecks','Wishlist','Food, places and things to try')
  }
  modal('Together',tabs+body)
- wireTabs(i=>{togetherPage=i;together()},{q:question,photo:daily,checkin:checkIn,signals:signalsSheet,storyEntry:story,voice:voices,mailbox:mail,post:screens,jar:loveJar,nightMode:goodnight,touch:touchTogether,draw,song:mediaHub,plan:plans,wish:wishlist})
+ wireTabs(i=>{togetherPage=i;together()},{q:question,photo:daily,checkin:checkIn,signals:signalsSheet,storyEntry:story,voice:voices,mailbox:mail,post:screens,jar:loveJar,nightMode:goodnight,touch:touchTogether,draw,song:mediaHub,trips:()=>tripList(together),plan:plans,wish:wishlist})
  roomChange=k=>{if(/^(answer|need|daily|letter:|voice:|capsule:|dob|storyName|anniversary)/.test(k))queueHubRefresh()}
 }
 let hubFrame
