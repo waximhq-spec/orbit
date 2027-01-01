@@ -43,7 +43,8 @@ function showPresence(){
  world.classList.toggle('joined',partnerHere)
  if(was!==partnerHere){
   cardsUI()
-  if(partnerHere&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(partnerHere&&canMove()){
+   joinOrbit()
    for(let i=0;i<3;i++){
     const star=document.createElement('span');star.className='meteor'
     star.style.cssText='left:'+(14+i*28)+'%;top:'+(9+i*7)+'%;animation-delay:'+i*.4+'s'
@@ -263,7 +264,7 @@ function dailyTick(){
  if(el)el.textContent=next?'Meet in '+countdown(next.at):''
  if(document.body.classList.contains('anniversary')!==festival()){
   document.body.classList.toggle('anniversary',festival());route()
-  if(festival()&&tex&&!matchMedia('(prefers-reduced-motion: reduce)').matches){holdGlobe(1500);lon-=.72;let turn=0;const end=lon+.72;function rotate(){if(turn>=22){lon=end;render();return}lon=end-.72*(1-++turn/22)**2;render(true);flight=requestAnimationFrame(rotate)}flight=requestAnimationFrame(rotate)}
+  if(festival()&&tex&&canMove()){holdGlobe(1500);lon-=.72;let turn=0;const end=lon+.72;function rotate(){if(turn>=22){lon=end;render();return}lon=end-.72*(1-++turn/22)**2;render(true);flight=requestAnimationFrame(rotate)}flight=requestAnimationFrame(rotate)}
  }
 }
 setInterval(()=>{if(!document.hidden){render();dailyTick()}},60000)

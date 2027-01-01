@@ -24,32 +24,36 @@ async function load(src){let i=new Image;i.src=src;await i.decode();let c=docume
 Promise.all(['DAY','NIGHT','CLOUD'].map(load)).then(t=>{tex=t;try{gpuDraw=globeGPU()}catch{}render();holdGlobe(250)})
 function render(fast=false){
 if(!tex)return
+positionMoon();const scaleView=lens(),wind=Math.floor(skySeconds*2048/540)
 const sun=solar();if(gpuDraw){gpuDraw(sun);route();return}
 let n=fast?360:min(1050,Math.ceil(world.clientWidth*2)),ctx=earth.getContext('2d');earth.width=earth.height=n
 let im=ctx.createImageData(n,n),data=im.data,[day,night,cloud]=tex,c=cos(lat),s=sin(lat)
-for(let j=0;j<n;j++){let y=(1-(2*j+1)/n)/zoom
+for(let j=0;j<n;j++){let y=(1-(2*j+1)/n)/scaleView
 for(let i=0;i<n;i++){
-let x=((2*i+1)/n-1)/zoom,z=1-x*x-y*y;if(z<0)continue;z=sqrt(z)
+let x=((2*i+1)/n-1)/scaleView,z=1-x*x-y*y;if(z<0)continue;z=sqrt(z)
 let u=(1024+(lon+atan2(x,z*c-y*s))*325.949)|0,v=(512-asin(min(1,max(-1,y*c+z*s)))*325.949)|0,k=(min(1023,v)*2048+(u&2047))*4,o=(j*n+i)*4
-const incidence=x*sun[0]+y*sun[1]+z*sun[2],daylight=min(1,max(0,(incidence+.09)/.19));let light=.075+daylight*(.19+.58*max(0,incidence)),rim=(1-z)**3,air=(1-z)**10,city=(night[k]/255)**.74*(1.23-daylight*1.19),cl=(cloud[k]*cloud[k+3]/255)*(.14+light*.54)
+const incidence=x*sun[0]+y*sun[1]+z*sun[2],daylight=min(1,max(0,(incidence+.09)/.19));let light=.075+daylight*(.19+.58*max(0,incidence)),rim=(1-z)**3,air=(1-z)**10,city=(night[k]/255)**.74*(1.23-daylight*1.19),ck=(min(1023,v)*2048+((u-wind)&2047))*4,cl=(cloud[ck]*cloud[ck+3]/255)*(.14+light*.54)
 data[o]=day[k]*light*.81+city*339+rim*66+air*65+cl+4
 data[o+1]=day[k+1]*light*.98+city*208+rim*116+air*77+cl*1.12+9
 data[o+2]=day[k+2]*(light+.2)+city*95+rim*221+air*75+cl*1.44+24+light*30
+const t=max(0,1-Math.abs(incidence-.016)/.155),warm=t*t*(3-2*t)*(.52+rim+cl/160)
+data[o]+=56*warm;data[o+1]+=18*warm;data[o+2]+=2*warm
 data[o+3]=255
 }}
 ctx.putImageData(im,0,0);route()
 }
 function project(p){let a=p.lat*D,b=p.lon*D-lon,f=cos(a)*cos(b);return [cos(a)*sin(b),sin(a)*cos(lat)-f*sin(lat),sin(a)*sin(lat)+f*cos(lat)]}
 function route(progress=-1,from=0){
+const scaleView=lens(),pulse=canMove() ? .5-.5*cos(skySeconds*2*Math.PI/5.5) : .5
 let [a,b]=people.map(project),angle=acos(max(-1,min(1,a.reduce((s,x,i)=>s+x*b[i],0))))
 const distance=Math.round(6371*angle).toLocaleString('en-US')+' km apart';if($('#km').textContent!==distance)$('#km').textContent=distance
-;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*zoom*50+'%';p.style.top=50-y*zoom*50+'%';p.style.display=z>0&&Math.hypot(x,y)*zoom<.995?'':'none';if(p.firstChild.textContent!==people[i].name)p.firstChild.textContent=people[i].name})
+;[a,b].forEach(([x,y,z],i)=>{let p=pins[i];p.style.left=50+x*scaleView*50+'%';p.style.top=50-y*scaleView*50+'%';p.style.display=z>0&&Math.hypot(x,y)*scaleView<.995?'':'none';if(p.firstChild.textContent!==people[i].name)p.firstChild.textContent=people[i].name})
 let g=line;const resolution=min(1500,Math.ceil(world.clientWidth*1.5*min(2,devicePixelRatio||1)));if(g.canvas.width!==resolution){g.canvas.width=g.canvas.height=resolution;g.setTransform(resolution/1500,0,0,resolution/1500,0,0)}g.clearRect(0,0,1500,1500);let grad=g.createLinearGradient(750+a[0]*500,750-a[1]*500,750+b[0]*500,750-b[1]*500);grad.addColorStop(0,'#83cdff');grad.addColorStop(.53,'#dfbbff');grad.addColorStop(1,'#ff96c8')
-function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*zoom*(a[0]*(1-t)+b[0]*t),750-500*zoom*(a[1]*(1-t)+b[1]*t+h)]}
-if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=festival()?"#ffd681":"#cf90ff";if(festival())g.strokeStyle="#ffda84";g.shadowBlur=partnerHere?32:15;g.lineWidth=partnerHere?9:5;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke()
+function pt(t){let f=sin(t*Math.PI),h=min(.36,angle*.42)*f;return [750+500*scaleView*(a[0]*(1-t)+b[0]*t),750-500*scaleView*(a[1]*(1-t)+b[1]*t+h)]}
+if(a[2]>0&&b[2]>0){g.beginPath();for(let i=0;i<=100;i++)g.lineTo(...pt(i/100));g.strokeStyle=grad;g.shadowColor=festival()?"#ffd681":"#cf90ff";if(festival())g.strokeStyle="#ffda84";g.shadowBlur=(partnerHere?22:10)+12*pulse+14*boost;g.lineWidth=(partnerHere?7:4)+2*pulse+3*boost;g.globalAlpha=.75+.25*pulse;g.stroke();g.stroke();g.lineWidth=2;g.strokeStyle='#fff9';g.stroke();g.globalAlpha=1
 if(progress>=0){for(let i=18;i>=0;i--){let t=progress-i*.007;if(t<0)continue;g.beginPath();g.arc(...pt(from?1-t:t),14-i*.7,0,7);g.fillStyle='rgba(255,250,255,'+(1-i/19)+')';g.fill()}}}
 }
-function center(){cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;holdGlobe(350);render()}
+function center(){finishReunion();cancelAnimationFrame(flight);lat=(people[0].lat+people[1].lat)*D/2-.075;let d=(people[1].lon-people[0].lon+540)%360-180;lon=(people[0].lon+d/2)*D;world.style.scale=zoom=1;holdGlobe(350);render()}
 $('#reset').onclick=$('#home').onclick=center
 const cityIndex=CITYINDEX
 function nearestCity(y,x){
@@ -83,7 +87,7 @@ function locationUI(){
 const points=new Map()
 let pinch=0,moveFrame,finishFrame,flight
 const clampZoom=z=>min(5,max(1,z))
-function focusCity(i){
+function focusCity(i){finishReunion();
  stopDrift()
  cancelAnimationFrame(flight)
  const p=people[i],t=performance.now(),start=[lat,lon,zoom]

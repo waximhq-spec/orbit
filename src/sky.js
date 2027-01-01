@@ -1,0 +1,105 @@
+/* One clock for the globe, clouds, Moon and connection. No background loop. */
+const lunar=document.createElement('canvas')
+lunar.id='moon';lunar.width=lunar.height=128;lunar.setAttribute('role','img')
+world.before(lunar)
+let skySeconds=0, reunionStart=-10, lastReunion=-Infinity, lunarMap, moonHour=-1, boost=0
+const canMove=()=>moving&&!reducedMotion.matches
+const lens=()=>zoom*(1+.16*boost)
+function joinOrbit(){
+ if(!canMove()||performance.now()-lastReunion<45000||zoom>1||points.size)return
+ lastReunion=performance.now()
+ reunionStart=skySeconds
+ // Ease the camera toward the midpoint even if the globe was dragged away.
+ const mid=people[0].lon+((people[1].lon-people[0].lon+540)%360-180)/2
+ reunionPan={lat:baseLat,lon:baseLon,dy:(people[0].lat+people[1].lat)*D/2-.075-baseLat,
+  dx:atan2(sin(mid*D-baseLon),cos(mid*D-baseLon))}
+}
+let reunionPan=null
+function finishReunion(){
+ reunionStart=-10;reunionPan=null;boost=0
+}
+function animateSky(dt){
+ skySeconds+=dt
+ const elapsed=skySeconds-reunionStart
+ boost=elapsed<5?sin(Math.PI*elapsed/5)**2:0
+ if(reunionPan){
+  const f=.5-.5*cos(Math.PI*min(1,elapsed/2.5))
+  baseLat=reunionPan.lat+reunionPan.dy*f;baseLon=reunionPan.lon+reunionPan.dx*f
+  if(f>=1)reunionPan=null
+ }
+}
+function shimmer(){
+ const main=$('main')
+ main.classList.toggle('stillSky',!canMove()||document.hidden||dlg.open)
+}
+function scatter(){
+ const main=$('main')
+ all('.spark').forEach(n=>n.remove())
+ let seed=48231
+ const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
+ const count=min(86,Math.ceil(main.clientWidth*main.clientHeight/12500))
+ for(let i=0;i<count;i++){
+  const s=document.createElement('i'),size=1+1.4*rnd()
+  s.className='spark';s.setAttribute('aria-hidden','true')
+  s.style.cssText='left:'+rnd()*99+'%;top:'+rnd()*99+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+(3.8+rnd()*5)+'s;animation-delay:-'+rnd()*9+'s'
+  main.appendChild(s)
+ }
+}
+function positionMoon(){
+ const r=world.getBoundingClientRect(),root=$('main').getBoundingClientRect()
+ const size=max(20,min(54,r.width*.108))
+ const angle=-.78-skySeconds*2*Math.PI/108
+ const x=.553*cos(angle),y=.411*sin(angle)
+ lunar.style.width=lunar.style.height=size+'px'
+ lunar.style.transform='translate3d('+(r.left-root.left+r.width*(.5+x)-size/2)+'px,'+(r.top-root.top+r.height*(.5+y)-size/2)+'px,0) scale('+(1-.13*sin(angle))+')'
+ lunar.style.zIndex=y<0?'1':'0'
+ lunar.hidden=zoom>1.01||!lunarMap
+ // Keep city names readable if a manual rotation brings them near the lunar path.
+ if(!lunar.hidden&&y<0){
+  const mx=r.left+r.width*(.5+x),my=r.top+r.height*(.5+y)
+  lunar.style.opacity=pins.some(pin=>{
+   const b=pin.firstChild.getBoundingClientRect()
+   return b.width&&Math.hypot(max(0,b.left-mx,mx-b.right),max(0,b.top-my,my-b.bottom))<size*.63
+  })?'0':'1'
+ }else lunar.style.opacity='1'
+ if(lunarMap&&moonHour!==Math.floor(Date.now()/3600000))paintMoon()
+}
+async function loadMoon(){
+ const image=new Image()
+ image.src='LUNAR_MAP'
+ await image.decode()
+ const map=document.createElement('canvas');map.width=512;map.height=256
+ const pen=map.getContext('2d');pen.drawImage(image,0,0,512,256)
+ lunarMap=pen.getImageData(0,0,512,256).data
+ positionMoon()
+}
+function paintMoon(){
+ const now=new Date(),phaseInfo=SunCalc.getMoonIllumination(now)
+ moonHour=Math.floor(+now/3600000)
+ lunar.setAttribute('aria-label','Moon, '+Math.round(100*phaseInfo.fraction)+'% illuminated')
+ const ctx=lunar.getContext('2d'),n=lunar.width,pic=ctx.createImageData(n,n)
+ const sz=phaseInfo.fraction*2-1,side=sqrt(max(0,1-sz*sz)),sx=(phaseInfo.phase<.5?1:-1)*side*.978,sy=side*.209
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const x=(2*i+1)/n-1,y=1-(2*j+1)/n,z2=1-x*x-y*y
+  if(z2<0)continue
+  const z=sqrt(z2),u=Math.floor(256+atan2(x,z)*512/(2*Math.PI)),v=Math.floor(128-asin(y)*256/Math.PI)
+  const value=lunarMap[4*(v*512+u)],albedo=max(.18,(value-105)*.008+.74)
+  const sun=max(0,sx*x+sy*y+sz*z),radiance=albedo*(.18+1.05*sqrt(sun)),k=4*(j*n+i)
+  pic.data[k]=radiance*231+4;pic.data[k+1]=radiance*235+7;pic.data[k+2]=radiance*242+17;pic.data[k+3]=min(255,z2*n*100)
+ }
+ ctx.putImageData(pic,0,0)
+}
+function syncSky(){
+ shimmer()
+ if(!canMove())finishReunion()
+ positionMoon()
+}
+new ResizeObserver(positionMoon).observe(world)
+window.addEventListener('resize',scatter)
+document.addEventListener('visibilitychange',syncSky)
+reducedMotion.addEventListener('change',()=>{syncSky();if(tex)render()})
+dlg.addEventListener('close',syncSky)
+new MutationObserver(shimmer).observe(dlg,{attributes:true,attributeFilter:['open']})
+world.addEventListener('pointerdown',finishReunion)
+world.addEventListener('wheel',finishReunion)
+scatter();syncSky();loadMoon().catch(()=>{lunar.hidden=true})

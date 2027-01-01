@@ -27,3 +27,5 @@ Together includes shared dates, signals, postcards, the love jar, photo prompts,
 Memories includes the daily photo diary, scrapbook, On This Day, time capsules and yearly recap. Anniversary letters open at midnight in Kashmir. Daily photo reminders are opt-in on Android and delivery can vary with battery settings. Add the two Orbit widgets through your Android launcher. Widgets and lock-screen notifications may display shared content.
 
 Sunlight and moon calculations use SunCalc (BSD-2-Clause, license included in the generated page).
+
+The sky uses the current lunar phase and solar position. Cloud drift and the Moon's 108-second orbit are illustrative. Globe motion can be paused per device and respects reduced motion. The Moon texture is bundled from https://threejs.org/examples/textures/planets/moon_1024.jpg.

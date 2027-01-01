@@ -23,10 +23,11 @@ function driftFrame(now){
  if(now<resumeAfter){resumeDrift();return}
  const gap=gpuDraw?50:215
  if(lastDraw&&now-lastDraw<gap-2){motionTimer=setTimeout(()=>{motionRequest=requestAnimationFrame(driftFrame)},gap-(now-lastDraw));return}
- if(lastDraw)phase+=Math.min(300,now-lastDraw)*Math.PI/30000
+ const step=lastDraw?Math.min(300,now-lastDraw)/1000:0
+ animateSky(step);phase+=step*Math.PI/30
  lastDraw=now
- lon=baseLon+sin(phase)*14*D
- lat=max(-1.56,min(1.56,baseLat+sin(2*phase)*2.6*D))
+ lon=baseLon+sin(phase)*14*D*(1-boost)
+ lat=max(-1.56,min(1.56,baseLat+sin(2*phase)*2.6*D*(1-boost)))
  render(!gpuDraw)
  motionTimer=setTimeout(()=>{motionRequest=requestAnimationFrame(driftFrame)},Math.max(5,gap-9-(performance.now()-now)))
 }
@@ -40,7 +41,7 @@ function motionOption(){
  }
  button.onclick=()=>{
   moving=!moving;localStorage.setItem('orbitMotion',moving?'on':'off')
-  stopDrift();label();if(!moving)render()
+  stopDrift();label();syncSky();render()
  }
  label();$('#edit').after(button)
 }
@@ -65,14 +66,14 @@ function globeGPU(){
   precision highp float;
   varying vec2 xy;
   uniform sampler2D dayMap,nightMap,cloudMap;
-  uniform vec4 view;uniform vec3 sun;
+  uniform float wind;uniform vec4 view;uniform vec3 sun;
   void main(){
    vec2 q=xy/view.w;
    float z=sqrt(max(0.,1.-dot(q,q)));
    vec2 uv=vec2(0.5+(view.z+atan(q.x,z*view.x-q.y*view.y))*0.159154943,
                 0.5-asin(clamp(q.y*view.x+z*view.y,-1.,1.))*0.318309886);
    vec3 day=texture2D(dayMap,uv).rgb;
-   vec4 cloud=texture2D(cloudMap,uv);
+   vec4 cloud=texture2D(cloudMap,vec2(uv.x-wind,uv.y));
    float incidence=dot(vec3(q,z),sun);
    float daylight=smoothstep(-0.10,0.10,incidence);
    float light=0.075+daylight*(0.19+0.58*max(0.,incidence));
@@ -81,6 +82,8 @@ function globeGPU(){
    float rim=pow(max(0.,1.-z),3.),air=pow(max(0.,1.-z),10.);
    vec3 color=day*vec3(light*0.81,light*0.98,light+0.2)+cl*vec3(1.,1.12,1.44);
    color+=(city*vec3(339.,208.,95.)+rim*vec3(66.,116.,221.)+air*vec3(65.,77.,75.)+vec3(4.,9.,24.+light*30.))/255.;
+   float dusk=1.-smoothstep(.0,.155,abs(incidence-.016));
+   color+=dusk*vec3(.22,.072,.009)*(.52+rim+cl*1.6);
    gl_FragColor=vec4(color,1.);
   }`)
  gl.linkProgram(program)
@@ -98,14 +101,14 @@ function globeGPU(){
   gl.uniform1i(gl.getUniformLocation(program,name),i)
  })
  if(gl.getError()!==gl.NO_ERROR)return null
- const view=gl.getUniformLocation(program,'view'),sun=gl.getUniformLocation(program,'sun')
+ const wind=gl.getUniformLocation(program,'wind'),view=gl.getUniformLocation(program,'view'),sun=gl.getUniformLocation(program,'sun')
  canvas.id='movingEarth';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%'
  canvas.addEventListener('webglcontextlost',()=>{gpuDraw=null;canvas.remove();earth.hidden=false;render();resumeDrift()})
  earth.after(canvas);earth.hidden=true
  return light=>{
   const size=Math.min(1000,Math.ceil(world.clientWidth*Math.min(2,devicePixelRatio||1)*1.1))
   if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
-  gl.uniform4f(view,cos(lat),sin(lat),lon,zoom)
+  gl.uniform1f(wind,(skySeconds/540)%1);gl.uniform4f(view,cos(lat),sin(lat),lon,lens())
   gl.uniform3fv(sun,light)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
