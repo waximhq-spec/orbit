@@ -55,7 +55,7 @@ function checkIn(){
 }
 function mail(){
  markRead('letters')
- const letters=[...items('letter:'),...items('capsule:').filter(x=>x.morning)].sort((a,b)=>b.at-a.at)
+ const letters=[...items('letter:').filter(l=>!l.chapter),...items('capsule:').filter(x=>x.morning)].sort((a,b)=>b.at-a.at)
  const list=letters.map((l,i)=>`<div class=box><small>${who(l.from)} · ${localTime(l.at,me,true)}</small><strong>${esc(l.label)}</strong>${l.unlock>Date.now()?'<small>Opens '+localTime(l.unlock,me,true)+'</small>':'<button class=soft data-read='+i+'>Read letter</button>'}</div>`).join('')
  sheet('Letters','<select id=occasion>'+['Open when you miss me','Open when you’re worried','Open when you can’t sleep','Open when you need a laugh','Open when you’re proud','Morning surprise','Goodnight'].map(x=>'<option>'+x+'</option>').join('')+'</select><textarea id=mailBody maxlength=2600 placeholder="A few words, just for you…"></textarea><small id=mailExplain></small><button id=postLetter class=primary>Leave a letter</button><div class=blockTitle>Our letters</div>'+(list||'<p>Your first letter will appear here.</p>'))
  const choice=$('#occasion')
@@ -160,7 +160,7 @@ function unread(type){
  const seen=Number(localStorage['orbitSeen'+me+type]||0)
  for(const [k,row] of rows){
   if(!k.endsWith(1-me)||row.rev<=seen||row.val===null)continue
-  if(type==='letters'&&(k.startsWith('letter:')||row.val?.morning))return true
+  if(type==='letters'&&!row.val?.chapter&&(k.startsWith('letter:')||row.val?.morning))return true
   if(type==='audio'&&k.startsWith('voice:'))return true
   if(type==='need'&&k.startsWith('need')&&row.val?.until>Date.now())return true
  }

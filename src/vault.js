@@ -36,7 +36,7 @@ async function sealGift(type,text,src,link=''){
  channel?.send({type:'broadcast',event:'changed',payload:{}})
 }
 function makeSurprise(){
- sheet('New surprise','<select id=giftType>'+['Letter','Reasons I love you','Photo','Video message','Birthday playlist'].map(t=>'<option>'+t+'</option>').join('')+'</select><textarea id=giftText maxlength=3600 placeholder="For your birthday…"></textarea><div id=giftFile></div><small>For '+partner()+' · '+dateText(birthday(1-me).next)+' at midnight local time</small><button class=primary id=sealGift>Save to vault</button>',birthdayVault)
+ sheet('New surprise','<select id=giftType>'+['Letter','Reasons I love you','Photo','Video message','Birthday playlist'].map(t=>'<option>'+t+'</option>').join('')+'</select><textarea id=giftText maxlength=3600 placeholder="For your birthday…"></textarea><div id=giftFile></div><small>For '+byName(1-me)+' · '+dateText(birthday(1-me).next)+' at midnight local time</small><button class=primary id=sealGift>Save to vault</button>',birthdayVault)
  const type=$('#giftType'),file=$('#giftFile'),btn=$('#sealGift')
  type.onchange=()=>{
   file.innerHTML=type.selectedIndex===2?'<input type=file accept="image/*">':type.selectedIndex===3?'<small>Short video · up to 4 MB</small><input type=file accept="video/*">':type.selectedIndex===4?'<input type=url placeholder="https://… playlist link"><small>Paste a playlist link. Your partner can copy it into their music app.</small>':''
@@ -66,7 +66,7 @@ function makeSurprise(){
 }
 async function viewSurprise(list,i){
  const gift=list[i]
- sheet(gift.type,'<div class="feature paper"><small>'+who(gift.from)+' · '+dateText(gift.unlock+birthdayOffsets[1-gift.from])+'</small><div class=memory>'+esc(gift.text)+'</div><div id=giftMedia></div></div>'+(gift.link?'<input readonly id=giftLink value="'+esc(gift.link)+'"><button class=soft id=copyGift>Copy playlist link</button>':'')+(i+1<list.length?'<button class=primary id=nextGift>Next surprise</button>':''),birthdayVault)
+ sheet(gift.type,'<div class="feature paper"><small>'+byName(gift.from)+' · '+dateText(gift.unlock+birthdayOffsets[1-gift.from])+'</small><div class=memory>'+esc(gift.text)+'</div><div id=giftMedia></div></div>'+(gift.link?'<input readonly id=giftLink value="'+esc(gift.link)+'"><button class=soft id=copyGift>Copy playlist link</button>':'')+(i+1<list.length?'<button class=primary id=nextGift>Next surprise</button>':''),birthdayVault)
  if($('#nextGift'))$('#nextGift').onclick=()=>viewSurprise(list,i+1)
  if($('#copyGift'))$('#copyGift').onclick=async()=>{try{await navigator.clipboard.writeText(gift.link);info('Link copied.')}catch{$('#giftLink').select()}}
  if(!gift.parts?.length)return

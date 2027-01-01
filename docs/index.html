@@ -227,6 +227,13 @@ body:before{content:"";pointer-events:none;position:fixed;inset:0;background:rad
 #storyEntry,#openStory{border-color:#edc98940;color:#ffe1ad}
 
 .dateEvent{display:grid;gap:5px}
+
+.who.theirName>div{text-transform:none;letter-spacing:.6px}
+#storyBook{background:linear-gradient(110deg,#233656,#392742);border-color:#a7caff44}
+#storyBook span:nth-child(2){font-size:18px}
+#storyBook small{font-size:13px}
+#pageBody{min-height:30dvh;line-height:1.7}
+.chapter p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;color:#ece7f3}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
@@ -905,7 +912,7 @@ function tick(){
 }
 function cardsUI(){people.forEach((p,i)=>{
 let [time,ap]=new Date().toLocaleTimeString('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',hour12:true}).split(' '),w=weather[keyFor(p)],mine=i===me,h=+new Date().toLocaleString('en-GB',{timeZone:p.tz,hour:'2-digit',hourCycle:'h23'}),night=h<6||h>=18
-cards[i].innerHTML='<div class="row between who"><div class=row><i class=dot></i>'+(mine?'You':i?'Her':'Him')+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5h4"/><path d="M20 3v4"/><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></svg> '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.267 2.08a10 10 0 1 0 8.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
+cards[i].innerHTML='<div class="row between who'+(mine?'':' theirName')+'"><div class=row><i class=dot></i>'+(mine?'You':byName(i))+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5h4"/><path d="M20 3v4"/><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></svg> '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.267 2.08a10 10 0 1 0 8.653 8.653"/><path d="M15 10V9"/><path d="M16 5h6"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M19 2v6"/><path d="M9 10V9"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
 cards[i].onclick=()=>profile(i)
 });tick()}
 setInterval(tick,1000);setInterval(cardsUI,60000);setInterval(()=>{weather={};people.forEach(forecast)},900000)
@@ -1664,7 +1671,7 @@ function checkIn(){
 }
 function mail(){
  markRead('letters')
- const letters=[...items('letter:'),...items('capsule:').filter(x=>x.morning)].sort((a,b)=>b.at-a.at)
+ const letters=[...items('letter:').filter(l=>!l.chapter),...items('capsule:').filter(x=>x.morning)].sort((a,b)=>b.at-a.at)
  const list=letters.map((l,i)=>`<div class=box><small>${who(l.from)} · ${localTime(l.at,me,true)}</small><strong>${esc(l.label)}</strong>${l.unlock>Date.now()?'<small>Opens '+localTime(l.unlock,me,true)+'</small>':'<button class=soft data-read='+i+'>Read letter</button>'}</div>`).join('')
  sheet('Letters','<select id=occasion>'+['Open when you miss me','Open when you’re worried','Open when you can’t sleep','Open when you need a laugh','Open when you’re proud','Morning surprise','Goodnight'].map(x=>'<option>'+x+'</option>').join('')+'</select><textarea id=mailBody maxlength=2600 placeholder="A few words, just for you…"></textarea><small id=mailExplain></small><button id=postLetter class=primary>Leave a letter</button><div class=blockTitle>Our letters</div>'+(list||'<p>Your first letter will appear here.</p>'))
  const choice=$('#occasion')
@@ -1769,7 +1776,7 @@ function unread(type){
  const seen=Number(localStorage['orbitSeen'+me+type]||0)
  for(const [k,row] of rows){
   if(!k.endsWith(1-me)||row.rev<=seen||row.val===null)continue
-  if(type==='letters'&&(k.startsWith('letter:')||row.val?.morning))return true
+  if(type==='letters'&&!row.val?.chapter&&(k.startsWith('letter:')||row.val?.morning))return true
   if(type==='audio'&&k.startsWith('voice:'))return true
   if(type==='need'&&k.startsWith('need')&&row.val?.until>Date.now())return true
  }
@@ -2057,6 +2064,52 @@ function reel(){
 }
 
 
+function nickname(i){
+ return state['storyName'+i]?.nick||(i===me?'You':'Partner')
+}
+function byName(i){return esc(nickname(i))}
+function chapters(){
+ return items('letter:').filter(v=>v.chapter).sort((a,b)=>a.day.localeCompare(b.day)||a.at-b.at)
+}
+function ourBook(){
+ const pages=chapters()
+ sheet('In our words','<button id=writePage class=primary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg> Write a chapter</button>'+(pages.length?pages.map((v,i)=>actionRow('chapter'+i,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>',esc(v.title),byName(v.from)+' · '+dateText(Date.parse(v.day)))).join(''):'<p>Start with a moment you want to remember. You can each tell your side of the same day.</p>'),story)
+ $('#writePage').onclick=()=>writeChapter()
+ pages.forEach((v,i)=>$('#chapter'+i).onclick=()=>readChapter(v.key))
+ roomChange=k=>{if(k.startsWith('letter:'))ourBook()}
+}
+function readChapter(key){
+ const pages=chapters(),i=pages.findIndex(v=>v.key===key)
+ if(i<0)return ourBook()
+ const v=pages[i]
+ sheet(v.title,'<article class=chapter><small>'+byName(v.from)+' · '+dateText(Date.parse(v.day))+'</small><p></p></article><div class=tiles>'+(i?'<button id=earlier>Previous</button>':'')+(i+1<pages.length?'<button id=later>Next</button>':'')+'</div>'+(v.from===me?'<button class=soft id=editChapter>Edit my chapter</button>':''),ourBook)
+ $('.chapter p').textContent=v.text
+ if($('#earlier'))$('#earlier').onclick=()=>readChapter(pages[i-1].key)
+ if($('#later'))$('#later').onclick=()=>readChapter(pages[i+1].key)
+ if($('#editChapter'))$('#editChapter').onclick=()=>writeChapter(v)
+ roomChange=k=>{if(k===key)readChapter(key)}
+}
+function writeChapter(previous){
+ const key=previous?.key||'letter:'+crypto.randomUUID()+':'+me
+ sheet(previous?'Edit chapter':'New chapter','<small>Written by '+byName(me)+' · Shared with '+byName(1-me)+' when saved</small><input id=pageTitle maxlength=65 placeholder="Chapter title"><label>When did it happen?<input type=date id=pageDay></label><textarea id=pageBody maxlength=15000 placeholder="I remember…"></textarea><button id=publishPage class=primary>Save to our story</button>',ourBook)
+ $('#pageDay').value=previous?.day||new Date(civilDay(Date.now(),me)).toISOString().slice(0,10)
+ $('#pageTitle').value=previous?.title||''
+ $('#pageBody').value=previous?.text||''
+ const btn=$('#publishPage')
+ btn.onclick=async()=>{
+  const text=$('#pageBody').value.trim(),title=$('#pageTitle').value.trim(),day=$('#pageDay').value
+  if(!text||!title||!day)return info('Add a title, a date and your story.')
+  const payload={chapter:true,from:me,title,text,day,at:previous?.at||Date.now()}
+  if(save(key,payload)===false)return
+  btn.disabled=true;await chain
+  if(btn.isConnected&&dlg.open){
+   btn.disabled=false
+   if(state[key]===payload)readChapter(key)
+   else info('Your chapter could not be saved. Your text is still here.')
+  }
+ }
+}
+
 // Calendar calculations use civil dates. Only alarm and unlock times are instants.
 const birthdayOffsets=[19800000,28800000]
 const dateText=ms=>new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
@@ -2095,7 +2148,7 @@ function birthdayTick(){
   if(past&&dlg.open&&$('#birthCards'))story()
   if(past&&dlg.open&&$('#goVault')===null&&$('#receivedVault'))birthdayVault()
  }
- if(party>=0)$('#since').textContent=party===me?'Happy birthday ♡':people[party].name+' · Birthday today ♡'
+ if(party>=0)$('#since').textContent=party===me?'Happy birthday ♡':nickname(party)+' · Birthday today ♡'
  if(!dlg.open||!$('#birthCards'))return
  for(const i of [0,1]){
   const b=birthday(i,now),left=max(0,Math.ceil((b.at-now)/1000))
@@ -2120,11 +2173,12 @@ function story(){
  if(!haveStory())return
  const a=Date.parse(state.anniversary),now=Date.now(),bs=[birthday(0,now),birthday(1,now)]
  const elapsed=(civilDay(now,0)-a)/DAYMS
- const list=bs.map((b,i)=>`<button class="birthCard tone${i}" data-birth="${i}"><small>${who(i)} · ${dateText(b.birth)}</small><strong id=bd${i}></strong><span>${b.age.label} old · ${b.count} birthdays together</span><small>Birth sky &amp; milestones →</small></button>`).join('')
+ const list=bs.map((b,i)=>`<button class="birthCard tone${i}" data-birth="${i}"><small>${byName(i)} · ${dateText(b.birth)}</small><strong id=bd${i}></strong><span>${b.age.label} old · ${b.count} birthdays together</span><small>Birth sky &amp; milestones →</small></button>`).join('')
  const gap=ageSpan(min(...bs.map(b=>b.birth)),max(...bs.map(b=>b.birth)))
  const days=bs.map(b=>(b.day-b.birth)/DAYMS)
  const shared=(a-max(...bs.map(b=>b.birth)))/DAYMS
- sheet('Our story','<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></svg> Birthday vault</button><button id=bWish><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg> Birthday wishes</button><button id=bShow><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg> Photo montage</button><button id=onDates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg> Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+who(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg> Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',()=>party>=0?together():$('#milestones').click())
+ sheet('Our story',actionRow('storyBook','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M8.62 9.8A2.25 2.25 0 1 1 12 6.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/></svg>',byName(0)+' &amp; '+byName(1),chapters().length?'Read or write our story':'Write our first chapter')+'<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></svg> Birthday vault</button><button id=bWish><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg> Birthday wishes</button><button id=bShow><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg> Photo montage</button><button id=onDates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg> Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+byName(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg> Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',()=>party>=0?together():$('#milestones').click())
+ $('#storyBook').onclick=ourBook
  all('[data-birth]').forEach(b=>b.onclick=()=>birthSky(+b.dataset.birth))
  $('#goVault').onclick=()=>birthdayVault()
  $('#bWish').onclick=birthdayWishes
@@ -2138,12 +2192,12 @@ function storyDates(){
  const events=[[start,'We started dating']]
  for(const i of [0,1]){
   const b=birthday(i)
-  events.push([b.birth,esc(people[i].name)+' · Born'])
+  events.push([b.birth,byName(i)+' · Born'])
   const d=Math.ceil((b.day-b.birth)/DAYMS/1000)*1000
-  events.push([b.birth+d*DAYMS,esc(people[i].name)+' · '+d.toLocaleString()+' days old'])
+  events.push([b.birth+d*DAYMS,byName(i)+' · '+d.toLocaleString()+' days old'])
   for(let y=yearAt(start);y<=yearAt(day)+3;y++){
    const at=onYear(b.birth,y)
-   if(at>=start)events.push([at,esc(people[i].name)+' · '+(y-yearAt(b.birth))+' years old'])
+   if(at>=start)events.push([at,byName(i)+' · '+(y-yearAt(b.birth))+' years old'])
   }
  }
  for(let y=yearAt(start)+1;y<=yearAt(day)+3;y++)events.push([onYear(start,y),(y-yearAt(start))+' years together'])
@@ -2159,7 +2213,7 @@ function storyDates(){
 function birthdayWishes(){
  const allW=state.wishes||[],filtered=allW.filter(w=>w.birthday!=null)
  sheet('Birthday wishes','<input id=bIdea maxlength=100 placeholder="Something I’d love"><button id=bAdd class=primary>Add to my list</button>'+filtered.map((w,i)=>'<button class=box data-bw='+i+'>'+ (w.done?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>')+esc(w.text)+'</button>').join(''),story)
- $('#bAdd').onclick=()=>{const idea=$('#bIdea').value.trim();if(idea&&save('wishes',[{birthday:me,text:people[me].name+' · '+idea},...allW])!==false)birthdayWishes()}
+ $('#bAdd').onclick=()=>{const idea=$('#bIdea').value.trim();if(idea&&save('wishes',[{birthday:me,text:nickname(me)+' · '+idea},...allW])!==false)birthdayWishes()}
  all('[data-bw]').forEach(b=>b.onclick=()=>{const w=filtered[b.dataset.bw];w.done=!w.done;save('wishes',allW);birthdayWishes()})
  roomChange=k=>{if(k==='wishes'){const draft=$('#bIdea').value;birthdayWishes();$('#bIdea').value=draft}}
 }
@@ -2186,7 +2240,7 @@ function birthSky(i){
  const sign=signs[(m+Number(d.getUTCDate()>=[20,19,21,20,21,21,23,23,23,23,22,22][m]))%12]
  const stone='Garnet Amethyst Aquamarine Diamond Emerald Pearl Ruby Peridot Sapphire Opal Topaz Turquoise'.split(' ')[m]
  const flower=['Carnation','Violet','Daffodil','Daisy','Lily of the valley','Rose','Larkspur','Gladiolus','Aster','Marigold','Chrysanthemum','Narcissus'][m]
- sheet('Birth sky','<div class="feature tone'+i+'"><small>'+who(i)+' · '+dateText(b.birth)+'</small><strong>'+sign+' · '+stone+' · '+flower+'</strong><canvas id=bSky width=580 height=580></canvas><span id=bMoon></span></div><small>Estimated sky at 9 pm using your saved city marker. Adjust the local time and place below. These changes stay in this view.</small><input type=time aria-label="Local time" id=skyTime value="21:00"><input id=skyPlace aria-label="Find a nearby city" placeholder="Search cities in India or the Philippines"><select id=cityOptions aria-label="Sky location"></select><div class=blockTitle>Future birthdays</div>'+Array.from({length:5},(_,n)=>'<div class=box>'+dateText(onYear(b.birth,yearAt(b.next)+n))+' · Turning '+(yearAt(b.next)+n-yearAt(b.birth))+'</div>').join('')+'<small>Approximate star positions from d3-celestial. Moon phase from SunCalc. Zodiac signs use common calendar ranges.</small>',story)
+ sheet('Birth sky','<div class="feature tone'+i+'"><small>'+byName(i)+' · '+dateText(b.birth)+'</small><strong>'+sign+' · '+stone+' · '+flower+'</strong><canvas id=bSky width=580 height=580></canvas><span id=bMoon></span></div><small>Estimated sky at 9 pm using your saved city marker. Adjust the local time and place below. These changes stay in this view.</small><input type=time aria-label="Local time" id=skyTime value="21:00"><input id=skyPlace aria-label="Find a nearby city" placeholder="Search cities in India or the Philippines"><select id=cityOptions aria-label="Sky location"></select><div class=blockTitle>Future birthdays</div>'+Array.from({length:5},(_,n)=>'<div class=box>'+dateText(onYear(b.birth,yearAt(b.next)+n))+' · Turning '+(yearAt(b.next)+n-yearAt(b.birth))+'</div>').join('')+'<small>Approximate star positions from d3-celestial. Moon phase from SunCalc. Zodiac signs use common calendar ranges.</small>',story)
  const select=$('#cityOptions'),time=$('#skyTime'),place=$('#skyPlace')
  let cities
  function search(){
@@ -2263,7 +2317,7 @@ async function sealGift(type,text,src,link=''){
  channel?.send({type:'broadcast',event:'changed',payload:{}})
 }
 function makeSurprise(){
- sheet('New surprise','<select id=giftType>'+['Letter','Reasons I love you','Photo','Video message','Birthday playlist'].map(t=>'<option>'+t+'</option>').join('')+'</select><textarea id=giftText maxlength=3600 placeholder="For your birthday…"></textarea><div id=giftFile></div><small>For '+partner()+' · '+dateText(birthday(1-me).next)+' at midnight local time</small><button class=primary id=sealGift>Save to vault</button>',birthdayVault)
+ sheet('New surprise','<select id=giftType>'+['Letter','Reasons I love you','Photo','Video message','Birthday playlist'].map(t=>'<option>'+t+'</option>').join('')+'</select><textarea id=giftText maxlength=3600 placeholder="For your birthday…"></textarea><div id=giftFile></div><small>For '+byName(1-me)+' · '+dateText(birthday(1-me).next)+' at midnight local time</small><button class=primary id=sealGift>Save to vault</button>',birthdayVault)
  const type=$('#giftType'),file=$('#giftFile'),btn=$('#sealGift')
  type.onchange=()=>{
   file.innerHTML=type.selectedIndex===2?'<input type=file accept="image/*">':type.selectedIndex===3?'<small>Short video · up to 4 MB</small><input type=file accept="video/*">':type.selectedIndex===4?'<input type=url placeholder="https://… playlist link"><small>Paste a playlist link. Your partner can copy it into their music app.</small>':''
@@ -2293,7 +2347,7 @@ function makeSurprise(){
 }
 async function viewSurprise(list,i){
  const gift=list[i]
- sheet(gift.type,'<div class="feature paper"><small>'+who(gift.from)+' · '+dateText(gift.unlock+birthdayOffsets[1-gift.from])+'</small><div class=memory>'+esc(gift.text)+'</div><div id=giftMedia></div></div>'+(gift.link?'<input readonly id=giftLink value="'+esc(gift.link)+'"><button class=soft id=copyGift>Copy playlist link</button>':'')+(i+1<list.length?'<button class=primary id=nextGift>Next surprise</button>':''),birthdayVault)
+ sheet(gift.type,'<div class="feature paper"><small>'+byName(gift.from)+' · '+dateText(gift.unlock+birthdayOffsets[1-gift.from])+'</small><div class=memory>'+esc(gift.text)+'</div><div id=giftMedia></div></div>'+(gift.link?'<input readonly id=giftLink value="'+esc(gift.link)+'"><button class=soft id=copyGift>Copy playlist link</button>':'')+(i+1<list.length?'<button class=primary id=nextGift>Next surprise</button>':''),birthdayVault)
  if($('#nextGift'))$('#nextGift').onclick=()=>viewSurprise(list,i+1)
  if($('#copyGift'))$('#copyGift').onclick=async()=>{try{await navigator.clipboard.writeText(gift.link);info('Link copied.')}catch{$('#giftLink').select()}}
  if(!gift.parts?.length)return

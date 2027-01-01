@@ -36,7 +36,7 @@ function birthdayTick(){
   if(past&&dlg.open&&$('#birthCards'))story()
   if(past&&dlg.open&&$('#goVault')===null&&$('#receivedVault'))birthdayVault()
  }
- if(party>=0)$('#since').textContent=party===me?'Happy birthday ♡':people[party].name+' · Birthday today ♡'
+ if(party>=0)$('#since').textContent=party===me?'Happy birthday ♡':nickname(party)+' · Birthday today ♡'
  if(!dlg.open||!$('#birthCards'))return
  for(const i of [0,1]){
   const b=birthday(i,now),left=max(0,Math.ceil((b.at-now)/1000))
@@ -61,11 +61,12 @@ function story(){
  if(!haveStory())return
  const a=Date.parse(state.anniversary),now=Date.now(),bs=[birthday(0,now),birthday(1,now)]
  const elapsed=(civilDay(now,0)-a)/DAYMS
- const list=bs.map((b,i)=>`<button class="birthCard tone${i}" data-birth="${i}"><small>${who(i)} · ${dateText(b.birth)}</small><strong id=bd${i}></strong><span>${b.age.label} old · ${b.count} birthdays together</span><small>Birth sky &amp; milestones →</small></button>`).join('')
+ const list=bs.map((b,i)=>`<button class="birthCard tone${i}" data-birth="${i}"><small>${byName(i)} · ${dateText(b.birth)}</small><strong id=bd${i}></strong><span>${b.age.label} old · ${b.count} birthdays together</span><small>Birth sky &amp; milestones →</small></button>`).join('')
  const gap=ageSpan(min(...bs.map(b=>b.birth)),max(...bs.map(b=>b.birth)))
  const days=bs.map(b=>(b.day-b.birth)/DAYMS)
  const shared=(a-max(...bs.map(b=>b.birth)))/DAYMS
- sheet('Our story','<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault>@Gift Birthday vault</button><button id=bWish>@Heart Birthday wishes</button><button id=bShow>@Images Photo montage</button><button id=onDates>@CalendarDays Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+who(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder>@Bell Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',()=>party>=0?together():$('#milestones').click())
+ sheet('Our story',actionRow('storyBook','@BookHeart',byName(0)+' &amp; '+byName(1),chapters().length?'Read or write our story':'Write our first chapter')+'<div id=birthCards>'+list+'</div><div class=tiles><button id=goVault>@Gift Birthday vault</button><button id=bWish>@Heart Birthday wishes</button><button id=bShow>@Images Photo montage</button><button id=onDates>@CalendarDays Timeline</button></div><div class="feature storyFacts"><strong>'+gap.label+' apart in age</strong><span>'+shared.toLocaleString()+' days from the younger birthday to our first day together</span><span>'+days.reduce((a,b)=>a+b).toLocaleString()+' combined days lived</span>'+bs.map((b,i)=>'<small>'+byName(i)+' · '+ageSpan(b.birth,a).years+' when we started dating · '+(100*elapsed/days[i]).toFixed(2)+'% of life together</small>').join('')+'</div><button class=soft id=bReminder>@Bell Birthday reminders</button><small>Birthdays follow midnight in each person’s home time zone. Ages and totals use calendar dates.</small>',()=>party>=0?together():$('#milestones').click())
+ $('#storyBook').onclick=ourBook
  all('[data-birth]').forEach(b=>b.onclick=()=>birthSky(+b.dataset.birth))
  $('#goVault').onclick=()=>birthdayVault()
  $('#bWish').onclick=birthdayWishes
@@ -79,12 +80,12 @@ function storyDates(){
  const events=[[start,'We started dating']]
  for(const i of [0,1]){
   const b=birthday(i)
-  events.push([b.birth,esc(people[i].name)+' · Born'])
+  events.push([b.birth,byName(i)+' · Born'])
   const d=Math.ceil((b.day-b.birth)/DAYMS/1000)*1000
-  events.push([b.birth+d*DAYMS,esc(people[i].name)+' · '+d.toLocaleString()+' days old'])
+  events.push([b.birth+d*DAYMS,byName(i)+' · '+d.toLocaleString()+' days old'])
   for(let y=yearAt(start);y<=yearAt(day)+3;y++){
    const at=onYear(b.birth,y)
-   if(at>=start)events.push([at,esc(people[i].name)+' · '+(y-yearAt(b.birth))+' years old'])
+   if(at>=start)events.push([at,byName(i)+' · '+(y-yearAt(b.birth))+' years old'])
   }
  }
  for(let y=yearAt(start)+1;y<=yearAt(day)+3;y++)events.push([onYear(start,y),(y-yearAt(start))+' years together'])
@@ -100,7 +101,7 @@ function storyDates(){
 function birthdayWishes(){
  const allW=state.wishes||[],filtered=allW.filter(w=>w.birthday!=null)
  sheet('Birthday wishes','<input id=bIdea maxlength=100 placeholder="Something I’d love"><button id=bAdd class=primary>Add to my list</button>'+filtered.map((w,i)=>'<button class=box data-bw='+i+'>'+ (w.done?'@CircleCheck':'@Circle')+esc(w.text)+'</button>').join(''),story)
- $('#bAdd').onclick=()=>{const idea=$('#bIdea').value.trim();if(idea&&save('wishes',[{birthday:me,text:people[me].name+' · '+idea},...allW])!==false)birthdayWishes()}
+ $('#bAdd').onclick=()=>{const idea=$('#bIdea').value.trim();if(idea&&save('wishes',[{birthday:me,text:nickname(me)+' · '+idea},...allW])!==false)birthdayWishes()}
  all('[data-bw]').forEach(b=>b.onclick=()=>{const w=filtered[b.dataset.bw];w.done=!w.done;save('wishes',allW);birthdayWishes()})
  roomChange=k=>{if(k==='wishes'){const draft=$('#bIdea').value;birthdayWishes();$('#bIdea').value=draft}}
 }

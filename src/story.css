@@ -13,3 +13,10 @@
 #storyEntry,#openStory{border-color:#edc98940;color:#ffe1ad}
 
 .dateEvent{display:grid;gap:5px}
+
+.who.theirName>div{text-transform:none;letter-spacing:.6px}
+#storyBook{background:linear-gradient(110deg,#233656,#392742);border-color:#a7caff44}
+#storyBook span:nth-child(2){font-size:18px}
+#storyBook small{font-size:13px}
+#pageBody{min-height:30dvh;line-height:1.7}
+.chapter p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;color:#ece7f3}

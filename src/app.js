@@ -175,7 +175,7 @@ function tick(){
 }
 function cardsUI(){people.forEach((p,i)=>{
 let [time,ap]=new Date().toLocaleTimeString('en-US',{timeZone:p.tz,hour:'numeric',minute:'2-digit',hour12:true}).split(' '),w=weather[keyFor(p)],mine=i===me,h=+new Date().toLocaleString('en-GB',{timeZone:p.tz,hour:'2-digit',hourCycle:'h23'}),night=h<6||h>=18
-cards[i].innerHTML='<div class="row between who"><div class=row><i class=dot></i>'+(mine?'You':i?'Her':'Him')+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'@MoonStar':'@Sun')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'@Cloud '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'@SmilePlus':'@Heart')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
+cards[i].innerHTML='<div class="row between who'+(mine?'':' theirName')+'"><div class=row><i class=dot></i>'+(mine?'You':byName(i))+'</div>'+(!mine&&partnerHere?'<span class=online>Online</span>':night?'@MoonStar':'@Sun')+'</div><div class=place>'+esc(p.name)+'</div><div class=time>'+time+' <small>'+ap+'</small></div><div class=temp>'+(w?w[1]+w[0]:'@Cloud '+(w===null?'Weather unavailable':'Checking weather…'))+'</div><div class="row status">'+(selectedMood(i)?'':mine?'@SmilePlus':'@Heart')+esc(selectedMood(i)||(mine?'Set your mood':'No update yet'))+'</div>'+(activity(i)?'<div class=activity>'+activity(i)+'</div>':'')
 cards[i].onclick=()=>profile(i)
 });tick()}
 setInterval(tick,1000);setInterval(cardsUI,60000);setInterval(()=>{weather={};people.forEach(forecast)},900000)
