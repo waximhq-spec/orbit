@@ -91,7 +91,14 @@ function publish(key,value){
  chain=chain.then(async()=>{
   try{
    const saved=await request('orbit',writes)
-   for(const row of saved)rows.set(row.k,structuredClone(row))
+   for(const row of saved){
+    rows.set(row.k,JSON.parse(JSON.stringify(row)))
+    if(row.k==='ping'+me||row.k==='status'+me){
+     fetch(endpoint+'/functions/v1/orbit-notify',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:apiKey,'x-orbit':access},body:JSON.stringify({k:row.k,rev:row.rev})})
+      .then(r=>{if(!r.ok)msg('Saved, but notification delivery failed.')})
+      .catch(()=>msg('Notification unavailable. Check your connection.'))
+    }
+   }
    channel?.send({type:'broadcast',event:'changed',payload:{}})
    if(key.startsWith('answer'))again=true
   }catch{
@@ -119,6 +126,7 @@ async function connect(){
   if(!room)throw Error()
   ready=true
   await pull()
+  offerLocation()
   client=new OrbitRealtime.RealtimeClient(endpoint.replace('https:','wss:')+'/realtime/v1',{params:{apikey:apiKey}})
   channel=client.channel('orbit-'+room.val)
   channel.on('broadcast',{event:'changed'},()=>pull()).subscribe(status=>{
@@ -130,8 +138,8 @@ async function connect(){
 }
 function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
- modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><button id=unlink class=soft>Disconnect this browser</button>')
- $('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);$('#unlink').onclick=unlink
+ modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Pings &amp; mood notifications</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
+ if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);$('#unlink').onclick=unlink
 }
 function startSync(){
  if(!access)return
@@ -141,4 +149,10 @@ function startSync(){
  addEventListener('online',pull)
  addEventListener('pageshow',pull)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})
+}
+
+function offerLocation(){
+ if(!started||dlg.open||localStorage.getItem('orbit-city-offer-'+me))return
+ localStorage.setItem('orbit-city-offer-'+me,'1')
+ locationUI()
 }

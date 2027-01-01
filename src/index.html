@@ -26,12 +26,106 @@ dialog{color:white;border-radius:26px;background:#141528;width:min(92vw,470px);p
 @media(max-width:740px){.time{font-size:clamp(17px,5.4vw,24px)}}
 #mode[data-live=yes]{color:#8deacd}#mode[data-live=no]{color:#ffda9f}
 @media(max-width:740px){#mode[data-live]{font-size:10px;display:flex;flex-direction:column;max-width:82px;left:1%;bottom:2%;gap:3px}#mode[data-live=no]{font-size:9px}}
+/* Phone layout and shared sheets */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #b7cfff;outline-offset:3px}
+#mode{display:flex;align-items:center;gap:6px}
+#mode[data-live=yes] svg{display:none}
+#mode[data-live=yes]:before{content:"";width:7px;height:7px;border-radius:50%;background:#89e3c0;box-shadow:0 0 8px #8cf4ca60}
+#content{grid-template-columns:minmax(0,1fr)}
+#content .blockTitle{color:#bbb7d7;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;margin:6px 0 0}
+#content .feature{display:flex;text-align:left;flex-direction:column;align-items:start;gap:12px;padding:19px;border:1px solid #c2adff40;background:linear-gradient(125deg,#333258,#282543 55%,#382741);border-radius:19px}
+.feature .row{color:#decaff;font-size:13px}
+.feature strong{font-size:19px;letter-spacing:-.5px;line-height:1.4}
+.feature small{color:#ffc0de;font-weight:700}
+.box small{font-weight:500}
+.box>span{display:grid;gap:3px}
+.box .itemIcon{border-radius:13px;padding:10px;background:#b3a1ff16;color:#c7c0ff}
+.box .itemIcon svg{color:inherit}
+.box:nth-of-type(odd) .itemIcon{background:#ff9aa612;color:#ffb5cf}
+.box .arrow{margin-left:auto;width:15px;color:#adaac3}
+#question{font-size:20px;font-weight:650;line-height:1.45;letter-spacing:-.5px}
+#content textarea{min-height:114px}
+#content .box img{display:block;margin:12px auto}
+#content .memory{white-space:pre-wrap;line-height:1.6}
+#content [data-r]{width:38px;height:38px}
+#content #unlink{color:#ffb8ce}
+#back{display:none}
+dialog.nested #back{display:inline-flex}
+dialog h2{margin-right:auto}
+dialog.nested h2{margin-left:10px}
+#toast{top:10%}
+@media(max-width:740px){
+main{display:grid;height:100vh;height:100dvh;min-height:640px;grid-template-columns:1fr 1fr;grid-template-rows:60px minmax(210px,1fr) 38px auto 80px 72px;padding:0 4.5%;column-gap:12px}
+header{grid-area:1/1/2/3;position:static;display:contents}
+.brand{grid-area:1/1;gap:8px;letter-spacing:-1px;font-size:23px}
+.tools{grid-area:1/2;justify-self:end;gap:5px}
+.round{width:40px;height:40px}
+.tools .round{border:none;background:transparent}
+nav{position:absolute;inset:auto 0 0;width:100%;height:72px;padding:4px 3% 6px;transform:none;border-radius:0;border-width:1px 0 0;background:#0b0d1cf0;z-index:3}
+nav button,nav button:first-child{position:relative;flex:1;flex-direction:column;font-size:11px;line-height:15px;gap:5px;padding:9px 0;background:none;box-shadow:none;color:#abaec6}
+nav svg{width:21px;height:21px}
+nav button:first-child,nav button:first-child svg{color:#dbbeff}
+nav button:first-child:before{content:"";position:absolute;top:-5px;width:34px;height:2px;background:#c2abff;border-radius:2px}
+#world{grid-area:2/1/3/3;align-self:center;justify-self:center;position:relative;top:auto;left:auto;transform:none;width:min(81vw,calc(100dvh - 438px),440px);min-width:180px}
+#mode,#mode[data-live]{grid-area:1/1;position:static;flex-direction:row;font-size:10px;gap:5px;padding:9px 0;margin-left:108px;justify-self:start;align-self:center;color:#b4b3ce;white-space:nowrap}
+#mode[data-live=yes]{color:#92dfce}
+#mode svg{display:none}#mode:not([data-live]){font-size:10px}#mode[data-live=no]{max-width:75px;white-space:normal}
+#reset{grid-area:3/2;position:static;justify-self:end;background:none;border:none;color:#c4bedd;z-index:2}
+#reset svg{width:17px}
+footer{display:contents}
+.distance{grid-area:3/1/4/3;align-self:center;font-size:12px;margin:0;color:#d8d7e6}
+.card.a,.card.b{position:static;transform:none;align-self:stretch;width:100%;padding:13px 14px;min-width:0;border-radius:18px;box-shadow:none;background:linear-gradient(130deg,#22263bb5,#121423e6)}
+.card.a{grid-area:4/1}.card.b{grid-area:4/2}
+.who{font-size:10px;letter-spacing:1.35px}.dot{width:6px;height:6px}
+.place{font-size:17px;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0 0}
+.time{font-size:clamp(18px,5.2vw,25px);margin:0 0 6px;letter-spacing:-.6px}
+.temp,.status{font-size:12px;gap:6px}.status{margin-top:9px;padding-top:9px;color:#eeeaf9}
+.status svg{width:16px;height:16px}
+#ping{grid-area:5/1/6/3;width:100%;justify-self:center;align-self:center;max-width:460px;height:50px;box-shadow:0 4px 22px #ae94ff1c}
+dialog{margin:auto 0 0;width:100%;max-width:100%;max-height:90dvh;padding:20px 5% max(22px,env(safe-area-inset-bottom));border-bottom:0;border-radius:26px 26px 0 0;background:#131527}
+dialog h2{font-size:21px}
+#content{margin-top:15px;gap:11px}
+#content .box{padding:13px}
+#content .primary,#content .soft{min-height:48px}
+#content input,#content textarea{font-size:16px}
+#content .moods button{min-height:71px}
+}
+@media(max-width:370px),(max-height:710px) and (max-width:740px){
+.card.a,.card.b{padding:9px 10px}.temp,.status{font-size:11px}
+#mode,#mode[data-live]{margin-left:105px;font-size:9px}
+#world{width:min(76vw,calc(100dvh - 405px))}
+}
+
+#world{overflow:hidden}
+.pin{pointer-events:auto;cursor:zoom-in}
+.pin span{pointer-events:none}
+#milestones[hidden]{display:none}
+#milestones{position:absolute;top:108px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;font-size:12px;color:#d1cce7;z-index:2;width:max-content;max-width:95%}
+#since{color:#ffc2db;font-weight:600}
+#elapsed,#nextA{font-variant-numeric:tabular-nums;font-size:21px;letter-spacing:-.45px;color:#fcfaff}
+#holidays{color:#c6c4df;font-size:11px}
+@media(min-width:741px){.paired #world{top:52%;width:min(48vw,calc(100svh - 340px),60vh)}}
+@media(max-width:740px){
+.paired{grid-template-rows:56px 70px minmax(166px,1fr) 34px auto 73px 70px}
+.paired #milestones{position:static;grid-area:2/1/3/3;transform:none;justify-self:center;align-self:center}
+.paired #world{grid-area:3/1/4/3;width:min(78vw,calc(100dvh - 500px),410px);min-width:160px}
+.paired #reset{grid-area:4/2}.paired .distance{grid-area:4/1/5/3}
+.paired .card.a{grid-area:5/1}.paired .card.b{grid-area:5/2}
+.paired #ping{grid-area:6/1/7/3}
+}
+@media(max-width:740px) and (max-height:735px){.paired #world{width:min(73vw,calc(100dvh - 463px))}.paired .card{padding:8px 10px}.paired #elapsed{font-size:18px}}
+@media(prefers-reduced-motion:no-preference){
+dialog[open]{animation:enter .18s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
 </style>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
 <nav><button id=home>@Globe Globe</button><button id=together>@Heart Together</button><button id=mem>@Images Memories</button></nav><div class=tools><button id=loc class=round title="Use my location">@LocateFixed</button><button class=round id=settings title="Settings">@Settings</button></div></header>
-<div id=world><canvas id=earth></canvas><canvas id=line width=1500 height=1500></canvas><div class="pin a"><span></span></div><div class="pin b"><span></span></div></div>
+<button hidden id=milestones><span id=since></span><strong id=elapsed></strong><span id=holidays></span></button><div id=world><canvas id=earth></canvas><canvas id=line width=1500 height=1500></canvas><div class="pin a"><span></span></div><div class="pin b"><span></span></div></div>
 <button class="card a"></button><button class="card b"></button>
 <footer><div class="distance row">@Heart <span id=km></span></div><button id=ping class=primary>@Radio Send ping</button></footer>
-<button id=mode class=corner>@LockKeyhole <span>Local preview</span></button><button class=round id=reset title="Recenter globe">@Focus</button>
-</main><dialog><div class="row between"><h2></h2><button class=round id=close aria-label=Close>@X</button></div><div id=content></div></dialog><div hidden id=toast></div><script>JSAPP</script></html>
+<button id=mode class=corner>@LockKeyhole <span>Preview</span></button><button class=round id=reset title="Recenter globe">@Focus</button>
+</main><dialog><div class="row between"><button class=round id=back aria-label="Back">@ChevronLeft</button><h2></h2><button class=round id=close aria-label=Close>@X</button></div><div id=content></div></dialog><div hidden id=toast></div><script>JSAPP</script></html>
+

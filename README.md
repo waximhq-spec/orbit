@@ -4,9 +4,9 @@
 
 Open your personal invitation on a trusted device to join the shared space. The link grants ongoing access to one profile. Keep it private. The browser remembers the link after removing it from the address bar. Disconnect in Settings to remove it from that browser. Disconnecting does not revoke the link.
 
-The two clocks tick every second. Supabase Realtime signals changes and the app fetches the latest authorized rows, with automatic catch-up after reconnecting. Drawing syncs on stroke completion. Pings run while the app is open. A green Live label indicates a server connection, not the other person's presence.
+The two clocks tick every second. Supabase Realtime signals changes and the app fetches the latest authorized rows, with automatic catch-up after reconnecting. Drawing syncs on stroke completion. Android push alerts for mood changes and pings require pairing and notification permission. A green Live label indicates a server connection, not the other person's presence.
 
-Shared entries are saved in Supabase. Local preview data stays in the browser and is never automatically uploaded. Weather requests send marker coordinates to [Open-Meteo](https://open-meteo.com/) every 15 minutes. Device location is optional and rounded to 0.1 degrees before confirmation.
+Shared entries are saved in Supabase. Local preview data stays in the browser and is never automatically uploaded. Weather requests send marker coordinates to [Open-Meteo](https://open-meteo.com/) every 15 minutes. A one-time optional location lookup finds a nearby city on-device. The shared marker uses its city center. The city data is filtered to India and the Philippines and rounded from [GeoNames](https://www.geonames.org/) via cities.json under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Development
 
