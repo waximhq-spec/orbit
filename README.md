@@ -11,3 +11,9 @@ Shared entries are saved in Supabase. Local preview data stays in the browser an
 ## Development
 
 Run npm ci and npm run build with Node.js installed. Edit files in src and commit the generated docs/index.html for GitHub Pages. The static page includes Manrope, Lucide icons, Supabase Realtime and Earth textures from the Three.js examples. Never commit invitation links or server keys. The Supabase publishable key in the browser is intentionally public. Database policies check separate profile credentials.
+
+## Android releases
+
+Starting with Orbit 1.2, Settings offers a manual update check. On opening or resuming, the Android app checks GitHub at most once every six hours after a successful check. Later postpones the same version for 24 hours.
+
+For native updates, increment the Android version code, set a newer numeric version name, and sign using the original signing key. Publish a stable GitHub Release marked latest with a tag matching the version name prefixed by v (for example v1.3) and one signed asset named Orbit.apk. The updater checks the release SHA-256 digest, package name, signer and version before handing installation to Android. Keep signing credentials and private links outside this repository.
