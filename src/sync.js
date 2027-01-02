@@ -153,6 +153,7 @@ function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
  modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button class=box id=skyLooks>@Palette Sky &amp; widget colors</button><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Lock screen alerts &amp; vibration</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box>@Eye '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box>@Clock Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
  $('#skyLooks').onclick=looks;$('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
+ installOption()
 }
 function startSync(){
  if(!access)return

@@ -217,7 +217,7 @@ $('#loc').onclick=locationUI
 $('#settings').onclick=$('#mode').onclick=()=>{
 if(access)return syncSettings()
 modal('Orbit settings','<p>This is a local preview. Open your private Kashmir or Tarlac link to sync across devices. Preview data stays in this browser.</p><div class=row>'+defaults.map((p,i)=>'<button class="'+(me===i?'primary':'soft')+'" data-id='+i+'>'+p.name+'</button>').join('')+'</div><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button><p>Location updates only when you confirm a reading. Reset your marker to remove the saved reading.</p>')
-all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption()}
+all('[data-id]').forEach(b=>b.onclick=()=>{sessionStorage.orbitSide=me=+b.dataset.id;cardsUI();dlg.close()});$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();installOption()}
 const prompts=['What ordinary part of today would you have shared with me?','Where would we go if we had two hours together?','What song feels like us right now?','What made you smile today?','What would we cook together tonight?','What do you want to wake up to tomorrow?','What is one little thing I do that you remember?']
 function music(){modal('Now playing','<p>Share a song title and artist.</p>'+people.map((p,i)=>'<div class=box>'+esc(p.name)+' · '+esc(state['song'+i]||'Nothing shared')+'</div>').join('')+'<input id=track maxlength=90 placeholder="Song and artist"><button id=post class=primary>Update my song</button>');$('#post').onclick=()=>{save('song'+me,$('#track').value.trim());music()}}
 function question(){
@@ -243,3 +243,25 @@ try{if(f){let i=await createImageBitmap(f),c=document.createElement('canvas'),sc
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){cardsUI();people.forEach(forecast)}})
 
 
+
+function inAndroidApp(){
+ return window.orbitNative||/; wv\)/i.test(navigator.userAgent)
+}
+function installOption(){
+ if(inAndroidApp())return
+ const b=document.createElement('button')
+ b.className='box';b.innerHTML='@Download Get Orbit for Android'
+ b.onclick=installOrbit
+ content.append(b)
+}
+function installOrbit(){
+ const paired=ready&&access&&/^[a-f0-9]{64}$/.test(access)
+ modal('Orbit for Android','<p>Get notifications for pings and mood changes, even when Orbit is closed.</p><a id=apkFile class=primary href="https://github.com/waximhq-spec/orbit/releases/latest/download/Orbit.apk" rel="noreferrer" referrerpolicy="no-referrer">@Download Download APK</a><div><strong>1. Install Orbit</strong><small style="display:block">Open Orbit.apk from Downloads and tap Install.</small></div><div><strong>2. Pair this phone</strong><small style="display:block">Paste your private Orbit link into the app. Keep this link to yourself.</small></div>'+(paired?'<button class=box id=copyPair>@Copy Copy my private link</button>':'')+'<div><strong>3. Turn on notifications</strong><small style="display:block">Tap Allow when Android asks to send notifications. You can also enable them in Android Settings → Apps → Orbit → Notifications.</small></div>')
+ if(paired)$('#copyPair').onclick=async function(){
+  try{await navigator.clipboard.writeText('https://waximhq-spec.github.io/orbit/#join='+access);this.textContent='Copied · Paste in Orbit'}
+  catch{this.textContent='Use your original private link'}
+ }
+}
+$('#apkStart').onclick=installOrbit
+$('#apkHide').onclick=()=>{$('#getApp').hidden=true;sessionStorage.orbitDismissed='1';dispatchEvent(new Event('resize'))}
+$('#getApp').hidden=!!(inAndroidApp()||sessionStorage.orbitDismissed)

@@ -185,7 +185,25 @@ dialog[open]{animation:enter .18s ease-out}
 #faceDial.both+strong{color:#ffb5d7}
 #faceLabel{font-size:20px}
 @media(prefers-reduced-motion:no-preference){#needle{transition:transform .13s linear}}
+#getApp:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(100deg,#14243f,#201d39);border-bottom:1px solid #95caff33;padding:6px 12px;height:64px}
+#getApp strong{display:block;font-size:14px}
+#getApp small{display:block;text-wrap:balance;font-size:12px;line-height:1.35;color:#d1d8ed}
+#getApp button{min-height:38px}
+#apkStart{background:#a9d9ff;color:#0c1a33;border-radius:24px;font-size:13px;padding:0 15px;gap:6px;white-space:nowrap}
+#apkStart svg{width:16px}
+#apkHide{color:#cccfe6;min-width:34px;padding:0}
+#apkFile{display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
+#getApp:not([hidden])+main{height:calc(100dvh - 64px)}
+@media(max-width:740px){
+ #getApp:not([hidden]){gap:5px;padding:5px 5px 5px 13px}
+ #getApp div{flex:1}
+ #apkStart{font-size:12px;padding:0 11px}
+ #getApp:not([hidden])+main #world{max-width:max(160px,calc(100dvh - 504px))}
+ #getApp:not([hidden])+main.paired #world{max-width:max(160px,calc(100dvh - 567px))}
+}
+@media(max-width:365px){#apkStart svg{display:none}#getApp small{font-size:11px}}
 </style>
+<aside id=getApp hidden aria-label="Orbit for Android"><div><strong>Orbit for Android</strong><small>Get notifications for pings and mood changes.</small></div><button id=apkStart>@Download Get APK</button><button id=apkHide aria-label="Dismiss app banner">@X</button></aside>
 <main><canvas id=stars></canvas>
 <header><div class=brand><svg viewBox="0 0 48 48"><defs><linearGradient id=g x2="1" y2="1"><stop stop-color="#91caff"/><stop offset=".5" stop-color="#c2a1ff"/><stop offset="1" stop-color="#ffaaca"/></linearGradient></defs><g transform="rotate(-32 24 24)" stroke="url(#g)" fill="none" stroke-width="3"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="7"/><circle cx="41" cy="19" r="2.5" fill="white"/></g></svg>Orbit</div>
 <nav><button id=home>@Globe Globe</button><button id=together>@Heart Together</button><button id=games>@Gamepad2 Games</button><button id=mem>@Images Memories</button></nav><div class=tools><button id=loc class=round title="Use my location">@LocateFixed</button><button class=round id=settings title="Settings">@Settings</button></div></header>
