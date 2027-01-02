@@ -160,15 +160,16 @@ $('#milestones').onclick=()=>{if(party>=0)return story();if(festival())return ce
  modal('Our anniversary','<div class=feature><span class=row>@Heart '+h.date+'</span><strong id=nextA>'+h.next+'</strong><small>Until our next anniversary · Kashmir time</small></div><div class=box>@TreePine '+h.christmas+' Christmases together</div><div class=box>@Sparkles '+h.newYear+' New Years together</div><p>Counted from midnight in Kashmir so both phones celebrate at the same time.</p>'+(haveStory()?'<button id=openStory class=box>@Cake Our story &amp; birthdays</button>':'')+'<button id=recapBtn class=box>@Heart Our year &amp; anniversary letters</button>');$("#recapBtn").onclick=celebrate;if($("#openStory"))$("#openStory").onclick=story
 }
 
-function ping(from){shootingStar();center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
+function ping(from){if(!pingEnabled())return;shootingStar();center();holdGlobe(2300);cancelAnimationFrame(anim);let start=performance.now()
 function frame(now){let t=min(1,(now-start)/1900);route(t,from);if(t<1)anim=requestAnimationFrame(frame);else{route();if(from!==me)navigator.vibrate?.([90,50,120]);msg(from===me?'Ping to '+people[1-me].name:'A ping from '+people[from].name+' ♡')}}anim=requestAnimationFrame(frame)}
 const bus=access?null:new BroadcastChannel('orbit-local')
 function save(key,value){if(access)return publish(key,value);let next={...state,[key]:value};try{localStorage.orbitData=JSON.stringify(next)}catch{let m="Browser storage full. Remove a memory to free space.";if(dlg.open)content.append(m);else msg(m);return false}state=next;bus.postMessage({key,value});update(key)}
 function receive({key,value}){if(key==='ping')return ping(value);state[key]=value;update(key);onExtra(key);if(dlg.open&&key==='status'+(1-me)&&document.querySelector('[data-profile="'+(1-me)+'"]'))profile(1-me);if(dlg.open&&$('#track')&&key.startsWith('song')){const draft=$('#track').value;music();$('#track').value=draft};if(dlg.open&&$('#idea')&&key==='wishes'){const draft=$('#idea').value,cat=$('select').value;wishlist();$('#idea').value=draft;$('select').value=cat}}
 if(bus)bus.onmessage=e=>receive(e.data)
-$('#ping').onclick=()=>{if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
+$('#ping').onclick=()=>{if(!pingEnabled())return;if(access){if(publish('ping'+me,Date.now())!==false)ping(me);return}bus.postMessage({key:'ping',value:me});ping(me)}
 let cardFrame=0
 function update(k='loc'){
+ if(k==='reach0'||k==='loc')refreshPing()
  if(/^(need|voice:|letter:|capsule:)/.test(k))inboxBadge()
  if(k.startsWith('plan:')||k==='anniversary')dailyTick();if(k.startsWith('loc')){people=defaults.map((p,i)=>state['loc'+i]||p);center();people.forEach(forecast)}
  if(/^(status|storyName|activity|dob|anniversary|loc)/.test(k)&&!cardFrame){
@@ -211,7 +212,7 @@ function profile(i){
   all('[data-mood]').forEach(b=>b.onclick=()=>choose(moods[b.dataset.mood]))
   if(current)$('#clearMood').onclick=()=>choose('')
   $('#geo').onclick=locationUI
- }else $('#send').onclick=()=>{dlg.close();$('#ping').click()}
+ }else {$('#send').onclick=()=>{dlg.close();$('#ping').click()};refreshPing()}
 }
 $('#loc').onclick=locationUI
 $('#settings').onclick=$('#mode').onclick=()=>{

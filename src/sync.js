@@ -79,6 +79,7 @@ async function pull(){
  finally{loading=false;if(again&&!pending){again=false;pull()}}
 }
 function publish(key,value){
+ if(key==='ping'+me&&!pingEnabled())return false
  if(!ready||!navigator.onLine){msg('Reconnect to Orbit to save changes.');return false}
  let writes=[]
  if(groups[key]){
@@ -93,13 +94,14 @@ function publish(key,value){
   previous[key]=value.slice()
  }else writes=[{k:key,val:value}]
  if(!writes.length)return
- if(key!=='ping'+me){state[key]=value;update(key)}
+ if(key!=='ping'+me&&key!=='reach0'){state[key]=value;update(key)}
  pending++
  chain=chain.then(async()=>{
   try{
    const saved=await request('orbit',writes)
    for(const row of saved){
     rows.set(row.k,JSON.parse(JSON.stringify(row)))
+    if(row.k==='reach0')receive({key:row.k,value:row.val})
     if(row.k==='ping'+me||row.k==='status'+me||row.k==='signal'+me||row.k==='postcard'+me){
      fetch(endpoint+'/functions/v1/orbit-notify',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:apiKey,'x-orbit':access},body:JSON.stringify({k:row.k,rev:row.rev})})
       .then(async r=>{
@@ -133,6 +135,7 @@ async function connect(){
    $('#unlink').onclick=unlink;return
   }
   me=profile.person
+  refreshPing()
   welcomeBaby()
   localStorage.setItem('orbit-pair-v1',access)
   cardsUI()
@@ -154,6 +157,23 @@ function unlink(){localStorage.removeItem('orbit-pair-v1');location.reload()}
 function syncSettings(){
  modal('Your Orbit','<p>'+esc($('#mode').title)+' · '+defaults[me].name+'</p><p>Changes sync between your two devices. Keep your personal link private. You’ll need it again if you disconnect.</p><button class=box id=skyLooks>@Palette Sky &amp; widget colors</button><button id=geo class=box>@MapPin Manage my location</button><button id=edit class=box>@SmilePlus Choose my mood</button>'+(window.orbitAlerts?'<button class=box id=alerts>@Bell Lock screen alerts &amp; vibration</button>':'')+(window.orbitUpdate?'<button class=box id=updates>@Download <span>Check for updates<small>Orbit '+esc(window.orbitVersion)+'</small></span></button>':'')+'<button id=privacy class=box>@Eye '+(localStorage.orbitHidden==='1'?'Show when I’m online':'Hide when I’m online')+'</button>'+(window.orbitRoutine?'<button id=routine class=box>@Clock Morning, bedtime &amp; quiet hours</button>':'')+'<button id=unlink class=soft>Disconnect this device</button>')
  $('#skyLooks').onclick=looks;$('#privacy').onclick=()=>{localStorage.orbitHidden=localStorage.orbitHidden==='1'?'0':'1';visibility();syncSettings()};if($('#routine'))$('#routine').onclick=window.orbitRoutine; if($('#updates'))$('#updates').onclick=window.orbitUpdate; if($('#alerts'))$('#alerts').onclick=window.orbitAlerts;$('#geo').onclick=locationUI;$('#edit').onclick=()=>profile(me);motionOption();$('#unlink').onclick=unlink
+ if(me===0){
+  const privacy=$('#privacy'),toggle=document.createElement('button')
+  privacy.hidden=!pingEnabled()
+  toggle.className='box';toggle.id='reachToggle'
+  toggle.textContent=pingEnabled()?'Disable pings and hide my online status':'Enable pings'
+  toggle.disabled=typeof state.reach0!=='boolean'
+  privacy.before(toggle)
+  toggle.onclick=async()=>{
+   const resume=!pingEnabled()
+   if(resume&&!confirm('Enable pings in both directions? Your online status will follow your privacy setting.'))return
+   if(save('reach0',resume)===false)return
+   toggle.disabled=true
+   await chain
+   if(toggle.isConnected&&dlg.open&&state.reach0===resume)syncSettings()
+   else toggle.disabled=false
+  }
+ }
  installOption()
 }
 function startSync(){
@@ -184,4 +204,18 @@ function welcomeBaby(){
  note.querySelector('button').onclick=()=>note.close()
  note.onclose=()=>{note.remove();offerLocation()}
  note.showModal()
+}
+
+function pingEnabled(){return !access||state.reach0===true}
+function refreshPing(){
+ const enabled=pingEnabled()
+ clearTimeout(pressTimer)
+ for(const b of [sendButton,$('#send')]){
+  if(!b)continue
+  b.disabled=!enabled
+  b.hidden=!enabled&&me===0
+  b.classList.toggle('noPing',!enabled)
+  b.innerHTML=enabled?'@Radio Send ping':state.reach0===false?'@BellOff Baba can’t receive pings':'Checking availability…'
+ }
+ if(live)visibility()
 }

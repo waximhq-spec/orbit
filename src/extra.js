@@ -36,7 +36,7 @@ function festival(){
 let partnerHere=false
 function showPresence(){
  const was=partnerHere
- partnerHere=!!(live&&!document.hidden&&channel&&Object.values(channel.presenceState()).flat().some(o=>o.person===1-me))
+ partnerHere=!!((me===0||pingEnabled())&&live&&!document.hidden&&channel&&Object.values(channel.presenceState()).flat().some(o=>o.person===1-me))
  world.classList.toggle('joined',partnerHere)
  if(was!==partnerHere){
   cardsUI()
@@ -52,7 +52,7 @@ function showPresence(){
 }
 function visibility(){
  if(live&&channel){
-  if(document.hidden||localStorage.orbitHidden==='1')channel.untrack()
+  if((me===0&&!pingEnabled())||document.hidden||localStorage.orbitHidden==='1')channel.untrack()
   else channel.track({person:me})
  }
  showPresence()
@@ -67,7 +67,7 @@ function activities(){
 }
 const signals={heart:['💗','Heartbeat',[90,95,150,525,90,95,150]],think:['💭','Thinking of you',[110,80,110]],love:['💜','I love you',[100,90,100,90,320]],miss:['🌌','I miss you',[350,160,350]],night:['🌙','Goodnight',[300,180,150,180,80]]}
 function signalsSheet(){
- sheet('Little signals','<p>Send a vibration to '+partner()+'. Hold Send ping on the globe for a heartbeat.</p>'+Object.entries(signals).map(([k,[i,t]])=>actionRow(k,i,t)).join(''))
+ sheet('Little signals','<p>Send a vibration to '+partner()+'.'+(pingEnabled()?' Hold Send ping on the globe for a heartbeat.':'')+'</p>'+Object.entries(signals).map(([k,[i,t]])=>actionRow(k,i,t)).join(''))
  for(const k of Object.keys(signals))$('#'+k).onclick=()=>sendSignal(k)
 }
 function sendSignal(type){
@@ -87,7 +87,7 @@ function signalEffect(type,received){
 }
 let pressTimer,held=false
 const sendButton=$('#ping')
-sendButton.onpointerdown=e=>{if(!e.isPrimary)return;held=false;pressTimer=setTimeout(()=>{held=true;sendSignal('heart')},650)}
+sendButton.onpointerdown=e=>{if(!e.isPrimary||!pingEnabled())return;held=false;pressTimer=setTimeout(()=>{held=true;sendSignal('heart')},650)}
 for(const ev of ['pointerup','pointercancel','pointerleave'])sendButton.addEventListener(ev,()=>clearTimeout(pressTimer))
 sendButton.oncontextmenu=e=>e.preventDefault()
 sendButton.addEventListener('click',e=>{if(held){held=false;e.stopImmediatePropagation()}},true)

@@ -217,6 +217,9 @@ dialog[open]{animation:enter .18s ease-out}
  .loveOrbit svg{animation:loveBeat 3s ease-in-out infinite alternate}
  @keyframes loveBeat{to{transform:scale(1.09)}}
 }
+#ping[hidden],#send[hidden],#privacy[hidden]{display:none}
+#ping.noPing,#send.noPing{font-size:14px;min-width:0;line-height:1.4;box-shadow:none;background:#171a30;color:#c5cbe2;cursor:default;padding:13px 14px;border:1px solid #ffffff18;filter:none}
+#ping.noPing svg{width:17px;height:17px}
 </style>
 <aside id=getApp hidden aria-label="Orbit for Android"><div><strong>Orbit for Android</strong><small>Get notifications for pings and mood changes.</small></div><button id=apkStart>@Download Get APK</button><button id=apkHide aria-label="Dismiss app banner">@X</button></aside>
 <main><canvas id=stars></canvas>
