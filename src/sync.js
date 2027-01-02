@@ -133,6 +133,7 @@ async function connect(){
    $('#unlink').onclick=unlink;return
   }
   me=profile.person
+  welcomeBaby()
   localStorage.setItem('orbit-pair-v1',access)
   cardsUI()
   const [room]=await request('orbit?k=eq.room')
@@ -166,7 +167,21 @@ function startSync(){
 }
 
 function offerLocation(){
- if(!started||dlg.open||localStorage.getItem('orbit-city-offer-'+me))return
+ if($('#babyWelcome')||!started||dlg.open||localStorage.getItem('orbit-city-offer-'+me))return
  localStorage.setItem('orbit-city-offer-'+me,'1')
  locationUI()
+}
+
+let welcomeShown=false
+function welcomeBaby(){
+ if(me!==1||welcomeShown||inAndroidApp())return
+ welcomeShown=true
+ const note=document.createElement('dialog')
+ note.id='babyWelcome'
+ note.setAttribute('aria-labelledby','loveTitle')
+ note.innerHTML='<div><div class=loveOrbit aria-hidden=true>@Heart</div><h1 id=loveTitle>Iloveyou forever</h1><p>Take Care love</p><button class=soft>Open Orbit @ArrowRight</button></div>'
+ document.body.append(note)
+ note.querySelector('button').onclick=()=>note.close()
+ note.onclose=()=>{note.remove();offerLocation()}
+ note.showModal()
 }
